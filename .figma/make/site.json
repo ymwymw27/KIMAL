@@ -1,0 +1,10 @@
+{
+  "description": "노트북 웹캠 화면에서 피관찰자를 감지하고 상태별 경고와 관찰 기록을 보여주는 관제 대시보드입니다.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
