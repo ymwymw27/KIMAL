@@ -1,0 +1,108 @@
+// LITTLE BROTHER 조명 코드 (아두이노 UNO)
+// 필요한 라이브러리: Adafruit NeoPixel (라이브러리 매니저에서 설치)
+//
+// 연결
+//   PIR 센서 OUT  -> 디지털 2번
+//   LED 스트립 DIN(초록선) -> 330옴 저항 -> 디지털 6번
+//   LED 스트립 5V(빨간선)  -> 5V
+//   LED 스트립 GND(흰선)   -> GND
+//   PIR 센서 VCC -> 5V, GND -> GND
+//
+// 웹과 주고받는 말
+//   아두이노 -> 웹: "PIR:1" (가까이 사람 있음) / "PIR:0" (없음)
+//   웹 -> 아두이노: "L0" 대기 / "L1" 관찰 / "L2" 근접
+//   웹이 3초 넘게 아무 말이 없으면 아두이노 혼자 PIR 값만 보고 밝기를 정한다.
+
+#include <Adafruit_NeoPixel.h>
+
+const int PIR_PIN = 2;
+const int LED_PIN = 6;
+const int NUM_LEDS = 20;        // 자른 스트립의 LED 개수로 바꾼다 (20개 이하 권장)
+
+// 상태별 빨간 밝기 (0~255): 대기 10%, 관찰 40%, 근접 100%
+const int LEVELS[3] = {25, 100, 255};
+
+Adafruit_NeoPixel strip(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
+
+int target = LEVELS[0];
+int current = 0;
+int shown = -1;
+int webLevel = 0;
+unsigned long lastWebMessage = 0;
+bool pirStable = false;
+bool pirRaw = false;
+unsigned long pirChangedAt = 0;
+unsigned long lastPirReport = 0;
+unsigned long lastFade = 0;
+String line = "";
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(PIR_PIN, INPUT);
+  strip.begin();
+  strip.clear();
+  strip.show();
+}
+
+void readWeb() {
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\n') {
+      line.trim();
+      if (line == "L0") webLevel = 0;
+      if (line == "L1") webLevel = 1;
+      if (line == "L2") webLevel = 2;
+      if (line.startsWith("L")) lastWebMessage = millis();
+      line = "";
+    } else if (line.length() < 16) {
+      line += c;
+    }
+  }
+}
+
+void readPir() {
+  bool now = digitalRead(PIR_PIN) == HIGH;
+  if (now != pirRaw) {
+    pirRaw = now;
+    pirChangedAt = millis();
+  }
+  // 0.2초 동안 같은 값일 때만 믿는다 (순간적인 오작동 무시)
+  if (pirRaw != pirStable && millis() - pirChangedAt > 200) {
+    pirStable = pirRaw;
+    Serial.println(pirStable ? "PIR:1" : "PIR:0");
+    lastPirReport = millis();
+  }
+  // 0.5초마다 현재 값을 다시 알려준다
+  if (millis() - lastPirReport > 500) {
+    Serial.println(pirStable ? "PIR:1" : "PIR:0");
+    lastPirReport = millis();
+  }
+}
+
+void updateLight() {
+  bool webAlive = lastWebMessage > 0 && millis() - lastWebMessage < 3000;
+  if (webAlive) {
+    target = LEVELS[webLevel];
+  } else {
+    target = pirStable ? LEVELS[2] : LEVELS[0];
+  }
+
+  // 약 0.3초에 걸쳐 목표 밝기로 이동
+  if (millis() - lastFade >= 10) {
+    lastFade = millis();
+    if (current < target) current = min(current + 8, target);
+    if (current > target) current = max(current - 8, target);
+    if (current == shown) return;  // 바뀐 게 없으면 LED에 다시 쓰지 않는다
+    shown = current;
+    for (int i = 0; i < NUM_LEDS; i++) {
+      strip.setPixelColor(i, strip.Color(current, 0, 0));
+    }
+    strip.show();
+  }
+}
+
+void loop() {
+  readWeb();
+  readPir();
+  updateLight();
+}
