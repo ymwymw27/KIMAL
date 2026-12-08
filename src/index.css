@@ -1043,6 +1043,7 @@ ul {
   font-size: 15px;
 }
 
+
 /* 근접이 시작되는 순간 종이가 한 번 붉게 물들었다가 돌아온다 (깜박이지 않는다) */
 .dossier.state-near::after {
   content: '';
@@ -1059,6 +1060,10 @@ ul {
   to { opacity: 0; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .dossier.state-near::after { animation: none; opacity: 0; }
+}
+
 .dossier.state-near .file-fields .field-state {
   padding: 0 8px;
   background: var(--red);
@@ -1066,9 +1071,6 @@ ul {
   justify-self: start;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .dossier.state-near::after { animation: none; opacity: 0; }
-}
 
 @media (max-width: 1023px) {
   .near-alert {
@@ -1093,4 +1095,235 @@ ul {
   .dossier.state-near .file-photo {
     top: 56px;
   }
+}
+
+/* ───────── 1970년대 관공서 등사 문서: 일부러 투박하게 ───────── */
+
+/* 옛 인쇄물처럼 빽빽한 행간 */
+body {
+  line-height: 1.45;
+}
+
+.article-body {
+  line-height: 1.5;
+  gap: 8px;
+}
+
+/* 손으로 판을 짠 듯 조항마다 여백이 조금씩 다르다 */
+.article:nth-of-type(2) { padding: 30px 0 34px; }
+.article:nth-of-type(3) { padding: 40px 0 28px; }
+.article:nth-of-type(4) { padding: 26px 0 38px; }
+.article:nth-of-type(5) { padding: 34px 0 30px; }
+
+/* 옛 공문서 겹줄 */
+.article {
+  border-bottom: 4px double var(--ink);
+}
+
+.file-fields {
+  border-top: 5px double var(--ink);
+}
+
+.ledger-stats {
+  border-bottom: 6px double var(--ink);
+}
+
+.article h2::before,
+.ledger-title::before {
+  content: '◎ ';
+}
+
+/* 종이 카드는 책상 위에 비뚤게 놓여 있다 */
+@media (min-width: 1024px) {
+  .file-card {
+    transform: rotate(-0.5deg);
+    transform-origin: 50% 0;
+    box-shadow: 3px 4px 0 rgba(20, 19, 18, 0.18);
+  }
+}
+
+/* 서식 번호와 결재란 */
+.file-top {
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.file-id {
+  display: flex;
+  flex-direction: column;
+}
+
+.file-form {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.file-id .file-no {
+  margin-top: 4px;
+}
+
+.approval {
+  flex: none;
+  border-collapse: collapse;
+  border: 2px solid var(--ink);
+  background: rgba(236, 231, 220, 0.5);
+}
+
+.approval th,
+.approval td {
+  width: 54px;
+  border: 1px solid var(--ink);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.approval th {
+  padding: 2px 0;
+}
+
+.approval td {
+  position: relative;
+  height: 50px;
+}
+
+.seal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 2.5px solid var(--red);
+  border-radius: 50%;
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 900;
+  opacity: 0.85;
+  filter: url(#ink);
+}
+
+.seal.s1 { transform: translate(-46%, -54%) rotate(-12deg); }
+.seal.s2 { transform: translate(-58%, -44%) rotate(9deg); opacity: 0.7; }
+.seal.s3 { transform: translate(-50%, -50%) rotate(-4deg); background: rgba(200, 33, 26, 0.08); }
+
+.absent {
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+/* 검열 먹줄 */
+.redact {
+  padding: 0 3px;
+  background: var(--ink);
+  color: transparent;
+  user-select: none;
+  box-shadow: 1px 0 0 var(--ink), -1px 1px 0 var(--ink);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* 타자기로 친 글자 */
+.typed span {
+  display: inline-block;
+}
+
+/* 두 색 인쇄의 판 어긋남: 빨간 판이 검은 판보다 살짝 밀려 찍혔다 */
+.declare-slab {
+  position: relative;
+  background: none;
+  z-index: 0;
+}
+
+.declare-slab::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--red);
+  transform: translate(5px, 3px) rotate(-0.35deg);
+}
+
+.declare-line:first-child,
+.article h2 {
+  text-shadow: 2px 1px 0 rgba(200, 33, 26, 0.28);
+}
+
+.stamp {
+  margin-right: -4px;
+}
+
+/* 단말기의 싸구려 장비 느낌: 꺾쇠와 경고 띠도 거칠게 */
+.corner {
+  border-width: 0;
+  filter: url(#ink);
+}
+
+.c-tl { border-left-width: 6px; border-top-width: 6px; }
+.c-tr { border-right-width: 6px; border-top-width: 6px; }
+.c-bl { border-left-width: 6px; border-bottom-width: 6px; }
+.c-br { border-right-width: 6px; border-bottom-width: 6px; }
+
+.near-band,
+.near-alert {
+  filter: url(#ink);
+}
+
+@media (max-width: 1023px) {
+  /* 폰에서는 머리띠 부제가 잘리므로 숨긴다 (파일 카드에 같은 말이 있다) */
+  .dossier-head-sub {
+    display: none;
+  }
+}
+
+/* ───────── 글자 크기 정리: 과하게 큰 글자를 줄인다 ───────── */
+
+.head-title { font-size: 28px; }
+.head-time { font-size: 28px; }
+.state-word { font-size: 64px; }
+.ledger-row strong { font-size: 30px; }
+.ledger-title { font-size: 19px; }
+.camera-message strong { font-size: 22px; }
+.near-band strong { font-size: clamp(18px, 5cqw, 48px); }
+
+.dossier-head .head-title { font-size: 26px; }
+.file-label { font-size: 21px; }
+.file-no { font-size: 28px; }
+.declare-text { font-size: clamp(30px, 3.6vw, 54px); }
+.article h2 { font-size: 26px; margin-bottom: 12px; }
+.article-no { font-size: 18px; }
+.operation-list strong { font-size: 20px; }
+.report-stats strong { font-size: 36px; }
+.stamp { font-size: 22px; }
+.near-alert strong { font-size: 26px; }
+
+@media (max-width: 1023px) {
+  .dossier-head .head-title { font-size: 20px; }
+  .file-no { font-size: 24px; }
+  .file-label { font-size: 19px; }
+  .stamp { font-size: 16px; }
+  .near-alert strong { font-size: 20px; }
+  .article h2 { font-size: 22px; }
+  .report-stats strong { font-size: 30px; }
+}
+
+/* ───────── 글꼴 원칙: 사람이 만든 서류는 명조, 기계가 찍은 카메라 화면만 픽셀 ───────── */
+.head-sub,
+.head-date,
+.head-link,
+.head-button,
+.head-status,
+.state-kicker,
+.dossier-head-sub,
+.log-list time,
+.near-alert time {
+  font-family: var(--text);
+  font-weight: 700;
+}
+
+.log-list time {
+  font-size: 13px;
 }

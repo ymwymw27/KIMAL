@@ -70,6 +70,58 @@ function InkFilter() {
   )
 }
 
+// 타자기로 친 것처럼 글자마다 살짝 높이와 기울기가 다르다 (늘 같은 모양이 나오도록 글자 위치로 정한다)
+function Typed({ text }: { text: string }) {
+  return (
+    <span className="typed" aria-label={text}>
+      {Array.from(text).map((ch, i) => {
+        const n = Math.sin((i + 1) * 12.9898 + text.length * 78.233) * 43758.5453
+        const r = n - Math.floor(n)
+        const y = ((r * 10) % 2) - 1
+        const rot = (r - 0.5) * 3
+        return (
+          <span key={i} aria-hidden="true" style={{ transform: `translateY(${y.toFixed(2)}px) rotate(${rot.toFixed(2)}deg)` }}>
+            {ch === ' ' ? '\u00a0' : ch}
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
+// 검열 먹줄: 글자를 검게 지운다
+function Redact({ children }: { children: ReactNode }) {
+  return (
+    <span className="redact" aria-label="삭제됨">
+      {children}
+    </span>
+  )
+}
+
+// 결재란: 담당, 계장은 도장, 과장은 부재
+function Approval({ state }: { state: MonitorState }) {
+  return (
+    <table className="approval" aria-label="결재란">
+      <tbody>
+        <tr>
+          <th>담당</th>
+          <th>계장</th>
+          <th>과장</th>
+        </tr>
+        <tr>
+          <td>
+            <span className="seal s1">관찰</span>
+          </td>
+          <td>
+            <span className="seal s2">확인</span>
+          </td>
+          <td>{state === 'near' ? <span className="seal s3">긴급</span> : <span className="absent">부재</span>}</td>
+        </tr>
+      </tbody>
+    </table>
+  )
+}
+
 function SubjectBox({ subject, now, locked }: { subject: Subject; now: number; locked: boolean }) {
   return (
     <div
@@ -349,8 +401,12 @@ function ReportView({
       <div className="dossier-body">
         <aside className="file-card">
           <div className="file-top">
-            <p className="file-label">피관찰자 파일</p>
-            <p className="file-no">No. {file.no}</p>
+            <div className="file-id">
+              <p className="file-form">국관 제7호 서식</p>
+              <p className="file-label">피관찰자 파일</p>
+              <p className="file-no">No. {file.no}</p>
+            </div>
+            <Approval state={live.state} />
           </div>
 
           <div className="file-photo">
@@ -373,20 +429,32 @@ function ReportView({
           <dl className="file-fields">
             <div>
               <dt>성명</dt>
-              <dd>미확인</dd>
+              <dd>
+                <Typed text="미확인" />
+              </dd>
             </div>
             <div>
               <dt>얼굴</dt>
-              <dd>저장하지 않음</dd>
+              <dd>
+                <Typed text="저장하지 않음" />
+              </dd>
             </div>
             <div>
               <dt>분류</dt>
-              <dd>일반 시민</dd>
+              <dd>
+                <Typed text="일반 시민" />
+              </dd>
             </div>
             <div>
               <dt>파일 발급</dt>
               <dd>
-                {clockDate(file.issued)} {clockTime(file.issued)}
+                <Typed text={`${clockDate(file.issued)} ${clockTime(file.issued)}`} />
+              </dd>
+            </div>
+            <div>
+              <dt>담당 부서</dt>
+              <dd>
+                국가 관찰국 <Redact>제3관찰</Redact>과
               </dd>
             </div>
             <div>
@@ -420,6 +488,9 @@ function ReportView({
                 타공판 안쪽에는 작은 카메라와 인체 감지 센서가 들어 있습니다.
               </p>
               <p>장치는 사람을 이름이나 얼굴이 아닌 번호와 위치로 기록합니다. 가까이 다가올수록 조명은 붉어집니다.</p>
+              <p>
+                본 장치와 같은 조명은 현재 <Redact>서울 시내 공공</Redact> 시설 <Redact>1,240</Redact>곳에 설치되어 있습니다.
+              </p>
             </div>
           </section>
 
@@ -450,6 +521,12 @@ function ReportView({
               <div>
                 <dt>분석</dt>
                 <dd>노트북 브라우저에서 사람 인식</dd>
+              </div>
+              <div>
+                <dt>기록 보관</dt>
+                <dd>
+                  <Redact>국가 관찰국 중앙 서버</Redact> (얼굴 이미지 제외)
+                </dd>
               </div>
             </dl>
           </section>
