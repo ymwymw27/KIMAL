@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { fauxCyrillic } from './faux'
 import { channelConfigured } from './live/channel'
 import { useController, type CameraStatus, type SerialStatus } from './live/useController'
 import { useViewer } from './live/useViewer'
@@ -16,18 +17,27 @@ import {
 export type { MonitorState }
 
 const states: Record<MonitorState, { label: string; description: string; stamp: string }> = {
-  idle: { label: '대기', description: '감지 범위를 확인하고 있습니다.', stamp: '대기 중' },
-  observing: { label: '관찰', description: '피관찰자의 위치를 기록하고 있습니다.', stamp: '관찰 중' },
-  near: { label: '근접', description: '피관찰자가 장치에 접근했습니다.', stamp: '근접 경고' },
+  idle: { label: 'STANDBY', description: 'Scanning the area.', stamp: 'STANDBY' },
+  observing: { label: 'WATCHING', description: 'Recording the position of each subject.', stamp: 'UNDER WATCH' },
+  near: { label: 'PROXIMITY', description: 'A subject has approached the device.', stamp: 'PROXIMITY' },
 }
 
 const slogans = [
-  '감시는 보호입니다.',
-  '협조하는 시민은 안전합니다.',
-  '당신의 얼굴은 저장되지 않습니다. 당신의 번호는 저장됩니다.',
-  '모든 방에는 조명이 있습니다.',
-  '관찰에 협조해 주셔서 감사합니다.',
+  'OBSERVATION IS PROTECTION.',
+  'A COOPERATIVE CITIZEN IS A SAFE CITIZEN.',
+  'YOUR FACE IS NOT STORED. YOUR NUMBER IS.',
+  'EVERY ROOM HAS A LIGHT.',
+  'THANK YOU FOR YOUR COOPERATION.',
 ]
+
+// 큰 글자: 가짜 키릴로 찍는다. 화면 읽기 프로그램에는 원래 영어를 읽어 준다.
+function Faux({ text }: { text: string }) {
+  return (
+    <span className="faux" aria-label={text}>
+      <span aria-hidden="true">{fauxCyrillic(text)}</span>
+    </span>
+  )
+}
 
 function useNow() {
   const [now, setNow] = useState(Date.now())
@@ -55,7 +65,7 @@ function useFile() {
   return file
 }
 
-// 인쇄된 잉크처럼 글자 가장자리를 거칠게 만드는 필터 (제목 글자에 쓴다)
+// 인쇄된 잉크처럼 글자 가장자리를 거칠게 만드는 필터 (큰 글자에 쓴다)
 function InkFilter() {
   return (
     <svg className="ink-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -81,7 +91,7 @@ function Typed({ text }: { text: string }) {
         const rot = (r - 0.5) * 3
         return (
           <span key={i} aria-hidden="true" style={{ transform: `translateY(${y.toFixed(2)}px) rotate(${rot.toFixed(2)}deg)` }}>
-            {ch === ' ' ? '\u00a0' : ch}
+            {ch === ' ' ? ' ' : ch}
           </span>
         )
       })}
@@ -89,37 +99,144 @@ function Typed({ text }: { text: string }) {
   )
 }
 
-// 검열 먹줄: 글자를 검게 지운다
+// 검열 먹줄: 글자를 지운다
 function Redact({ children }: { children: ReactNode }) {
   return (
-    <span className="redact" aria-label="삭제됨">
+    <span className="redact" aria-label="redacted">
       {children}
     </span>
   )
 }
 
-// 결재란: 담당, 계장은 도장, 과장은 부재
+// 결재란: 담당, 계장은 도장, 과장은 부재 (근접이면 긴급 도장)
 function Approval({ state }: { state: MonitorState }) {
   return (
-    <table className="approval" aria-label="결재란">
+    <table className="approval" aria-label="Approval">
       <tbody>
         <tr>
-          <th>담당</th>
-          <th>계장</th>
-          <th>과장</th>
+          <th>CLERK</th>
+          <th>CHIEF</th>
+          <th>DIRECTOR</th>
         </tr>
         <tr>
           <td>
-            <span className="seal s1">관찰</span>
+            <span className="seal s1">SEEN</span>
           </td>
           <td>
-            <span className="seal s2">확인</span>
+            <span className="seal s2">OK</span>
           </td>
-          <td>{state === 'near' ? <span className="seal s3">긴급</span> : <span className="absent">부재</span>}</td>
+          <td>{state === 'near' ? <span className="seal s3">URGENT</span> : <span className="absent">ABSENT</span>}</td>
         </tr>
       </tbody>
     </table>
   )
+}
+
+// 글자 위치마다 늘 같은 값이 나오는 작은 흔들림 (-1 ~ 1)
+function wobble(seed: number) {
+  const n = Math.sin(seed * 12.9898 + 78.233) * 43758.5453
+  return (n - Math.floor(n)) * 2 - 1
+}
+
+// 위쪽 띠 대신: 왼쪽에 세로로 선 빨간 책등
+function Spine({ sub }: { sub: string }) {
+  return (
+    <header className="spine">
+      <p className="spine-sub">{sub}</p>
+      <p className="spine-title">
+        <Faux text="LITTLE BROTHER" />
+      </p>
+    </header>
+  )
+}
+
+// 손으로 그은 집계 표시: 네 줄 긋고 다섯 번째는 가로질러 긋는다
+function Tally({ count, max = 20 }: { count: number; max?: number }) {
+  const shown = Math.min(count, max)
+  const groups: number[] = []
+  for (let g = 0; g * 5 < shown; g++) groups.push(Math.min(5, shown - g * 5))
+  return (
+    <span className="tally" aria-hidden="true">
+      {groups.map((n, g) => (
+        <svg key={g} viewBox="0 0 32 26" width="32" height="26">
+          {Array.from({ length: Math.min(n, 4) }).map((_, i) => {
+            const s = g * 10 + i
+            return (
+              <line
+                key={i}
+                x1={5 + i * 6 + wobble(s) * 1.2}
+                y1={3 + wobble(s + 0.3) * 1.5}
+                x2={5 + i * 6 + wobble(s + 0.7) * 1.6}
+                y2={23 + wobble(s + 0.9) * 1.5}
+              />
+            )
+          })}
+          {n === 5 && <line x1={1} y1={19 + wobble(g) * 2} x2={30} y2={7 + wobble(g + 0.5) * 2} />}
+        </svg>
+      ))}
+      {count > max && <span className="tally-more">+</span>}
+    </span>
+  )
+}
+
+function TallyRow({ label, count, digits }: { label: string; count: number; digits: number }) {
+  return (
+    <div className="tally-row">
+      <span className="tally-label">{label}</span>
+      <Tally count={count} />
+      <span className="tally-num">
+        <Typed text={String(count).padStart(digits, '0')} />
+      </span>
+    </div>
+  )
+}
+
+// 버튼 대신: 서식의 체크 칸. 체크하면 빨간 X가 타자로 찍힌다
+function Check({
+  checked,
+  label,
+  onClick,
+  disabled,
+}: {
+  checked: boolean
+  label: string
+  onClick?: () => void
+  disabled?: boolean
+}) {
+  return (
+    <button
+      className={`check${checked ? ' is-checked' : ''}`}
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      onClick={onClick}
+      disabled={disabled}
+    >
+      <span className="check-box" aria-hidden="true">
+        {checked ? 'X' : ''}
+      </span>
+      <span className="check-label">{label}</span>
+    </button>
+  )
+}
+
+// 근접: 띠 대신 대각선으로 크게 찍히는 도장
+function NearStamp({ since, page }: { since: number | null; page?: boolean }) {
+  return (
+    <div className={page ? 'near-stamp is-page' : 'near-stamp'} role={page ? 'alert' : undefined}>
+      <strong>
+        <Faux text="PROXIMITY" />
+      </strong>
+      <span>
+        SUBJECT AT THE DEVICE{since ? `  ${clockTime(since)}` : ''}
+      </span>
+    </div>
+  )
+}
+
+// 근접: 화면 가장자리부터 붉은 기운이 맥박처럼 차오르고 영상 잡음이 낀다
+function NearEffect() {
+  return <div className="near-fx" aria-hidden="true" />
 }
 
 function SubjectBox({ subject, now, locked }: { subject: Subject; now: number; locked: boolean }) {
@@ -134,7 +251,7 @@ function SubjectBox({ subject, now, locked }: { subject: Subject; now: number; l
       }}
     >
       <span className="subject-label">
-        {subjectName(subject.id)}&nbsp;&nbsp;{locked ? '근접' : duration((now - subject.since) / 1000)}
+        {subjectName(subject.id)}&nbsp;&nbsp;{locked ? 'CLOSE' : duration((now - subject.since) / 1000)}
       </span>
     </div>
   )
@@ -167,32 +284,27 @@ function CameraStage({
 
   return (
     <div className={`camera-stage state-${live.state}`}>
-      {stream && <video ref={videoRef} className="camera-feed" autoPlay muted playsInline aria-label="카메라 영상" />}
-      {!stream && image && <img className="camera-feed" src={image} alt="카메라 영상" />}
+      {stream && <video ref={videoRef} className="camera-feed" autoPlay muted playsInline aria-label="Camera feed" />}
+      {!stream && image && <img className="camera-feed" src={image} alt="Camera feed" />}
       <div className="scanlines" aria-hidden="true" />
       {live.broadcasting &&
         live.subjects.map((s) => <SubjectBox key={s.id} subject={s} now={clock} locked={s.id === lockedId} />)}
       <div className="osd osd-tl">
         <span>CAM 01</span>
-        <span>관찰 구역 A</span>
+        <span>ZONE A</span>
       </div>
       <div className="osd osd-tr">
         <span className="rec-dot" aria-hidden="true" />
-        <span>녹화</span>
+        <span>REC</span>
       </div>
       <div className="osd osd-bl">
         <span>{clockDate(clock)}</span>
         <span>{clockTime(clock)}</span>
       </div>
       <div className="osd osd-br">
-        <span>인식 대상 {String(live.subjects.length).padStart(2, '0')}</span>
+        <span>TARGETS {String(live.subjects.length).padStart(2, '0')}</span>
       </div>
-      {live.state === 'near' && (
-        <div className="near-band" aria-live="assertive">
-          <strong>근접 감지</strong>
-          <span>피관찰자가 장치에 접근했습니다</span>
-        </div>
-      )}
+      {live.state === 'near' && <NearStamp since={live.nearSince} />}
       {children}
     </div>
   )
@@ -201,7 +313,9 @@ function CameraStage({
 function CameraMessage({ title, body }: { title: string; body: string }) {
   return (
     <div className="camera-message">
-      <strong>{title}</strong>
+      <strong>
+        <Faux text={title} />
+      </strong>
       <p>{body}</p>
     </div>
   )
@@ -211,14 +325,14 @@ function ObservationLog({ log, limit }: { log: LogRecord[]; limit: number }) {
   if (!log.length) {
     return (
       <ol className="log-list">
-        <li className="log-empty">아직 기록이 없습니다.</li>
+        <li className="log-empty">NIL</li>
       </ol>
     )
   }
   return (
     <ol className="log-list">
       {log.slice(0, limit).map((record) => (
-        <li key={record.key} className={record.event.startsWith('근접') ? 'is-near' : ''}>
+        <li key={record.key} className={record.event.includes('PROXIMITY') ? 'is-near' : ''}>
           <time>{record.time}</time>
           <strong>{record.subject}</strong>
           <span>{record.event}</span>
@@ -229,7 +343,7 @@ function ObservationLog({ log, limit }: { log: LogRecord[]; limit: number }) {
 }
 
 function Ticker() {
-  const line = slogans.join('     ')
+  const line = fauxCyrillic(slogans.join('     '))
   return (
     <div className="ticker" aria-hidden="true">
       <div className="ticker-track">
@@ -240,19 +354,20 @@ function Ticker() {
   )
 }
 
-function SensorStatus({ status, onConnect }: { status: SerialStatus; onConnect: () => void }) {
-  if (status === 'disconnected') {
-    return (
-      <button className="head-button" type="button" onClick={onConnect}>
-        인체 감지 연결
-      </button>
-    )
-  }
-  const text = { unsupported: '크롬에서 사용', connecting: '연결 중', connected: '정상' }[status]
+function SensorCheck({ status, onConnect }: { status: SerialStatus; onConnect: () => void }) {
+  const label = {
+    disconnected: 'CONNECT SENSOR',
+    unsupported: 'CONNECT SENSOR (USE CHROME)',
+    connecting: 'CONNECTING SENSOR...',
+    connected: 'SENSOR CONNECTED',
+  }[status]
   return (
-    <p className="head-status">
-      인체 감지 <b>{text}</b>
-    </p>
+    <Check
+      checked={status === 'connected'}
+      label={label}
+      onClick={onConnect}
+      disabled={status !== 'disconnected'}
+    />
   )
 }
 
@@ -273,42 +388,20 @@ function MonitorScreen({
   onConnectSerial: () => void
   onToggleBroadcast: () => void
 }) {
-  const now = useNow()
   const current = states[live.state]
 
   let message: { title: string; body: string } | null = null
-  if (!live.broadcasting) message = { title: '송출 중지', body: '관리자 요청에 따라 영상 송출을 중지했습니다.' }
-  else if (cameraStatus === 'requesting') message = { title: '카메라 권한 확인', body: '카메라 사용 권한을 확인하고 있습니다.' }
-  else if (cameraStatus === 'unavailable') message = { title: '카메라 사용 불가', body: '카메라 접근 권한을 확인해 주십시오.' }
+  if (!live.broadcasting) message = { title: 'BROADCAST STOPPED', body: 'The broadcast was stopped by the operator.' }
+  else if (cameraStatus === 'requesting') message = { title: 'CAMERA ACCESS', body: 'Checking camera permission.' }
+  else if (cameraStatus === 'unavailable') message = { title: 'NO CAMERA', body: 'Allow camera access to continue.' }
 
   return (
     <main className={`terminal state-${live.state}`}>
-      <header className="term-head">
-        <div className="head-brand">
-          <p className="head-title">LITTLE BROTHER</p>
-          <p className="head-sub">
-            국가 관찰국
-            <br />
-            제01 감시 단말기
-          </p>
-        </div>
-        <div className="head-clock">
-          <p className="head-time">{clockTime(now)}</p>
-          <p className="head-date">{clockDate(now)}</p>
-        </div>
-        <nav className="head-controls">
-          <a className="head-link" href="#/view">
-            피관찰자 파일
-          </a>
-          <SensorStatus status={serialStatus} onConnect={onConnectSerial} />
-          <button className="head-button" type="button" onClick={onToggleBroadcast}>
-            {live.broadcasting ? '송출 중지' : '송출 재개'}
-          </button>
-        </nav>
-      </header>
+      {live.state === 'near' && <NearEffect />}
+      <Spine sub="MINISTRY OF OBSERVATION / TERMINAL 01" />
 
       <div className="term-body">
-        <section className="cam-panel" aria-label="카메라 관제 화면">
+        <section className="cam-panel" aria-label="Surveillance camera">
           <div className="cam-frame">
             <span className="corner c-tl" />
             <span className="corner c-tr" />
@@ -316,36 +409,56 @@ function MonitorScreen({
             <span className="corner c-br" />
             <CameraStage stream={stream} live={live}>
               {message && <CameraMessage {...message} />}
-              {!message && !modelReady && <p className="osd osd-note">인식 준비 중</p>}
+              {!message && !modelReady && <p className="osd osd-note">LOADING MODEL</p>}
             </CameraStage>
           </div>
         </section>
 
-        <aside className="ledger">
-          <section className={`state-block is-${live.state}`}>
-            <p className="state-kicker">현재 상태</p>
-            <p className="state-word">{current.label}</p>
-            <p className="state-desc">{current.description}</p>
+        <aside className="ledger" aria-label="Observation ledger">
+          <span className="clip" aria-hidden="true" />
+          <p className="form-no">FORM MO-3</p>
+
+          <section className={`status-form is-${live.state}`} aria-label={`Status: ${current.label}`}>
+            <p className="form-line">
+              <span className="form-label">STATUS</span>
+              <span className="form-blank" />
+            </p>
+            <p className="status-stamp" aria-hidden="true">
+              <Faux text={current.stamp} />
+            </p>
+            <p className="form-line">
+              <span className="form-label">OPERATOR</span>
+              <span className="form-blank">
+                <Redact>K. VOLKOV</Redact>
+              </span>
+            </p>
           </section>
 
           <section className="ledger-stats">
-            <div className="ledger-row">
-              <span>현재 피관찰자</span>
-              <strong>{String(live.stats.current).padStart(2, '0')}</strong>
-            </div>
-            <div className="ledger-row">
-              <span>오늘 관찰된 인원</span>
-              <strong>{String(live.stats.todayTotal).padStart(3, '0')}</strong>
-            </div>
-            <div className="ledger-row">
-              <span>평균 관찰 시간</span>
-              <strong>{duration(live.stats.avgSeconds)}</strong>
+            <TallyRow label="SUBJECTS NOW" count={live.stats.current} digits={2} />
+            <TallyRow label="OBSERVED TODAY" count={live.stats.todayTotal} digits={3} />
+            <div className="tally-row is-leader">
+              <span className="tally-label">AVG. OBSERVATION</span>
+              <span className="leader" aria-hidden="true" />
+              <span className="tally-num">
+                <Typed text={duration(live.stats.avgSeconds)} />
+              </span>
             </div>
           </section>
 
           <section className="ledger-log">
-            <p className="ledger-title">관찰 일지</p>
+            <p className="ledger-title">
+              <Faux text="OBSERVATION LOG" />
+            </p>
             <ObservationLog log={live.log} limit={14} />
+          </section>
+
+          <section className="ledger-controls" aria-label="Controls">
+            <SensorCheck status={serialStatus} onConnect={onConnectSerial} />
+            <Check checked={!live.broadcasting} label="STOP BROADCAST" onClick={onToggleBroadcast} />
+            <a className="see-also" href="#/view">
+              SEE ALSO: SUBJECT FILE, FORM MO-7
+            </a>
           </section>
         </aside>
       </div>
@@ -383,27 +496,25 @@ function ReportView({
 
   return (
     <main className={`dossier state-${live.state}`}>
-      {live.state === 'near' && (
-        <div className="near-alert" role="alert">
-          <strong>근접 감지</strong>
-          <span>피관찰자가 장치에 접근했습니다.</span>
-          <time>{live.nearSince ? clockTime(live.nearSince) : ''}</time>
-        </div>
-      )}
-      <header className="dossier-head">
-        <p className="head-title">LITTLE BROTHER</p>
-        <p className="dossier-head-sub">국가 관찰국 피관찰자 파일</p>
-        <a className="head-link monitor-return-link" href="#/">
-          관제 화면
-        </a>
-      </header>
+      {live.state === 'near' && <NearEffect />}
+      {live.state === 'near' && <NearStamp since={live.nearSince} page />}
+      <Spine sub="MINISTRY OF OBSERVATION / SUBJECT FILE" />
 
       <div className="dossier-body">
         <aside className="file-card">
+          {/* 폰에서는 책등 대신 서류 맨 위에 인쇄된 머리글 */}
+          <div className="letterhead">
+            <p className="letterhead-title">
+              <Faux text="LITTLE BROTHER" />
+            </p>
+            <p className="letterhead-sub">MINISTRY OF OBSERVATION</p>
+          </div>
           <div className="file-top">
             <div className="file-id">
-              <p className="file-form">국관 제7호 서식</p>
-              <p className="file-label">피관찰자 파일</p>
+              <p className="file-form">FORM MO-7</p>
+              <p className="file-label">
+                <Faux text="SUBJECT FILE" />
+              </p>
               <p className="file-no">No. {file.no}</p>
             </div>
             <Approval state={live.state} />
@@ -413,164 +524,193 @@ function ReportView({
             <CameraStage stream={isController ? stream : null} image={isController ? null : image} live={live}>
               {waiting && (
                 <CameraMessage
-                  title="송출 대기"
+                  title="AWAITING SIGNAL"
                   body={
                     channelConfigured()
-                      ? '관제 장치가 송출을 시작하면 영상이 표시됩니다.'
-                      : 'Supabase 설정이 필요합니다.'
+                      ? 'The feed will appear when the control room starts broadcasting.'
+                      : 'Supabase is not configured.'
                   }
                 />
               )}
-              {stopped && <CameraMessage title="송출 중지" body="관리자 요청에 따라 영상 송출을 중지했습니다." />}
+              {stopped && <CameraMessage title="BROADCAST STOPPED" body="The broadcast was stopped by the operator." />}
             </CameraStage>
-            <p className={`stamp is-${live.state}`}>{current.stamp}</p>
+            <p className={`stamp is-${live.state}`}>
+              <Faux text={current.stamp} />
+            </p>
           </div>
 
           <dl className="file-fields">
             <div>
-              <dt>성명</dt>
+              <dt>NAME</dt>
               <dd>
-                <Typed text="미확인" />
+                <Typed text="UNKNOWN" />
               </dd>
             </div>
             <div>
-              <dt>얼굴</dt>
+              <dt>FACE</dt>
               <dd>
-                <Typed text="저장하지 않음" />
+                <Typed text="NOT STORED" />
               </dd>
             </div>
             <div>
-              <dt>분류</dt>
+              <dt>CLASS</dt>
               <dd>
-                <Typed text="일반 시민" />
+                <Typed text="CIVILIAN" />
               </dd>
             </div>
             <div>
-              <dt>파일 발급</dt>
+              <dt>ISSUED</dt>
               <dd>
                 <Typed text={`${clockDate(file.issued)} ${clockTime(file.issued)}`} />
               </dd>
             </div>
             <div>
-              <dt>담당 부서</dt>
+              <dt>DEPARTMENT</dt>
               <dd>
-                국가 관찰국 <Redact>제3관찰</Redact>과
+                MINISTRY OF OBSERVATION, <Redact>BUREAU 3</Redact>
               </dd>
             </div>
             <div>
-              <dt>현재 상태</dt>
+              <dt>STATUS</dt>
               <dd className="field-state">{current.label}</dd>
             </div>
           </dl>
 
           <div className="file-log">
-            <p className="ledger-title">최근 기록</p>
+            <p className="ledger-title">
+              <Faux text="RECENT RECORDS" />
+            </p>
             <ObservationLog log={live.log} limit={4} />
           </div>
+
+          <a className="see-also monitor-return-link" href="#/">
+            SEE ALSO: CONTROL ROOM, TERMINAL 01
+          </a>
         </aside>
 
         <article className="report">
+          {/* 벽에 테이프로 붙인 공고문 한 장 */}
           <section className="declare">
-            <p className="declare-text">
-              <span className="declare-line">이 공간은</span>
-              <span className="declare-line declare-slab">관찰되고 있습니다.</span>
-            </p>
-            <p className="declare-sub">이 문서는 당신이 이 페이지를 연 순간 발급되었습니다.</p>
-          </section>
-
-          <section className="article">
-            <p className="article-no">제1조</p>
-            <h2>개요</h2>
-            <div className="article-body">
-              <p>빅브라더는 이제 거대하지 않습니다. 방 안의 조명 하나만큼 작아졌습니다.</p>
-              <p>
-                LITTLE BROTHER는 알루미늄 프로파일로 짠 정육면체 조명입니다. 위에서 붙잡힌 채 공중에 떠 있고,
-                타공판 안쪽에는 작은 카메라와 인체 감지 센서가 들어 있습니다.
-              </p>
-              <p>장치는 사람을 이름이나 얼굴이 아닌 번호와 위치로 기록합니다. 가까이 다가올수록 조명은 붉어집니다.</p>
-              <p>
-                본 장치와 같은 조명은 현재 <Redact>서울 시내 공공</Redact> 시설 <Redact>1,240</Redact>곳에 설치되어 있습니다.
+            <div className="notice-sheet">
+              <span className="tape t-left" aria-hidden="true" />
+              <span className="tape t-right" aria-hidden="true" />
+              <p className="declare-text">
+                <span className="declare-line">
+                  <Faux text="THIS SPACE IS" />
+                </span>
+                <span className="declare-line declare-slab">
+                  <Faux text="UNDER OBSERVATION." />
+                </span>
               </p>
             </div>
           </section>
 
           <section className="article">
-            <p className="article-no">제2조</p>
-            <h2>장비 사양</h2>
+            <p className="article-no">ART. 1</p>
+            <h2>
+              <Faux text="OVERVIEW" />
+            </h2>
+            <div className="article-body">
+              <p>Big Brother is no longer big. He has shrunk to the size of a single lamp in the room.</p>
+              <p>
+                LITTLE BROTHER is a cube lamp built from aluminium profiles. It hangs in the air, held from above,
+                and behind its perforated panels sit a small camera and a motion sensor.
+              </p>
+              <p>
+                It records people not by name or face, but by number and position. The closer you come, the redder the
+                light becomes.
+              </p>
+              <p>
+                Lamps of this type are currently installed in <Redact>1,240 public</Redact> facilities across{' '}
+                <Redact>the capital</Redact>.
+              </p>
+            </div>
+          </section>
+
+          <section className="article">
+            <p className="article-no">ART. 2</p>
+            <h2>
+              <Faux text="SPECIFICATIONS" />
+            </h2>
             <dl className="spec-list">
               <div>
-                <dt>하우징</dt>
-                <dd>알루미늄 프로파일 정육면체, 타공판</dd>
+                <dt>HOUSING</dt>
+                <dd>Aluminium profile cube, perforated panels</dd>
               </div>
               <div>
-                <dt>카메라</dt>
-                <dd>500만 화소 USB 카메라, 화각 68도</dd>
+                <dt>CAMERA</dt>
+                <dd>5 MP USB camera, 68° field of view</dd>
               </div>
               <div>
-                <dt>인체 감지 센서</dt>
-                <dd>PIR 센서, 감지 거리 약 3m</dd>
+                <dt>SENSOR</dt>
+                <dd>PIR motion sensor, range about 3 m</dd>
               </div>
               <div>
-                <dt>제어</dt>
-                <dd>아두이노 UNO</dd>
+                <dt>CONTROL</dt>
+                <dd>Arduino UNO</dd>
               </div>
               <div>
-                <dt>조명</dt>
-                <dd>붉은 LED</dd>
+                <dt>LIGHT</dt>
+                <dd>Red LED strip</dd>
               </div>
               <div>
-                <dt>분석</dt>
-                <dd>노트북 브라우저에서 사람 인식</dd>
+                <dt>ANALYSIS</dt>
+                <dd>Person detection in the laptop browser</dd>
               </div>
               <div>
-                <dt>기록 보관</dt>
+                <dt>ARCHIVE</dt>
                 <dd>
-                  <Redact>국가 관찰국 중앙 서버</Redact> (얼굴 이미지 제외)
+                  <Redact>Central server, Bureau 3</Redact> (face images excluded)
                 </dd>
               </div>
             </dl>
           </section>
 
           <section className="article">
-            <p className="article-no">제3조</p>
-            <h2>작동 방식</h2>
+            <p className="article-no">ART. 3</p>
+            <h2>
+              <Faux text="OPERATION" />
+            </h2>
             <ol className="operation-list">
               <li className={live.state === 'idle' ? 'is-current' : ''}>
-                <strong>대기</strong>
-                <span>아무도 없을 때도 조명은 어둡고 붉게 켜져 있습니다.</span>
+                <strong>
+                  <Faux text="STANDBY" />
+                </strong>
+                <span>When no one is present, the lamp stays on, dim and red.</span>
               </li>
               <li className={live.state === 'observing' ? 'is-current' : ''}>
-                <strong>관찰</strong>
-                <span>카메라가 사람을 인식하면 조명이 한 단계 밝아지고, 번호를 붙여 초록 박스로 위치를 기록합니다.</span>
+                <strong>
+                  <Faux text="WATCHING" />
+                </strong>
+                <span>
+                  When the camera recognises a person, the lamp brightens one step and the subject is numbered and
+                  boxed in green.
+                </span>
               </li>
               <li className={live.state === 'near' ? 'is-current' : ''}>
-                <strong>근접</strong>
-                <span>
-                  센서가 가까이 다가온 사람을 감지하면 조명이 가장 밝은 붉은빛으로 고정되고 화면에 경고가 표시됩니다.
-                </span>
+                <strong>
+                  <Faux text="PROXIMITY" />
+                </strong>
+                <span>When the sensor detects someone close, the lamp locks at full red and an alert is shown.</span>
               </li>
             </ol>
           </section>
 
           <section className="article">
-            <p className="article-no">제4조</p>
-            <h2>관찰 기록</h2>
+            <p className="article-no">ART. 4</p>
+            <h2>
+              <Faux text="RECORDS" />
+            </h2>
             <div className="report-stats">
-              <div>
-                <span>오늘 관찰된 인원</span>
-                <strong>{String(live.stats.todayTotal).padStart(3, '0')}</strong>
-              </div>
-              <div>
-                <span>근접 횟수</span>
-                <strong>{String(live.stats.nearCount).padStart(3, '0')}</strong>
-              </div>
+              <TallyRow label="OBSERVED TODAY" count={live.stats.todayTotal} digits={3} />
+              <TallyRow label="PROXIMITY EVENTS" count={live.stats.nearCount} digits={3} />
             </div>
             <ObservationLog log={live.log} limit={12} />
           </section>
 
           <footer className="notice">
-            <p className="article-no">부칙</p>
-            <p>본 장치는 얼굴 이미지를 저장하지 않습니다. 기록은 번호와 시각만 남습니다.</p>
+            <p className="article-no">ADDENDUM</p>
+            <p>This device does not store face images. Only numbers and times are kept.</p>
           </footer>
         </article>
       </div>
@@ -619,23 +759,23 @@ export default function App() {
     <>
       <InkFilter />
       {route === 'view' ? (
-    <ReportView
-      live={live}
-      stream={controller.stream}
-      image={viewer.frame}
-      online={viewer.online}
-      isController={isController}
-    />
-  ) : (
-    <MonitorScreen
-      live={live}
-      stream={controller.stream}
-      cameraStatus={controller.cameraStatus}
-      serialStatus={controller.serialStatus}
-      modelReady={controller.modelReady}
-      onConnectSerial={controller.connectSerial}
-      onToggleBroadcast={controller.toggleBroadcast}
-    />
+        <ReportView
+          live={live}
+          stream={controller.stream}
+          image={viewer.frame}
+          online={viewer.online}
+          isController={isController}
+        />
+      ) : (
+        <MonitorScreen
+          live={live}
+          stream={controller.stream}
+          cameraStatus={controller.cameraStatus}
+          serialStatus={controller.serialStatus}
+          modelReady={controller.modelReady}
+          onConnectSerial={controller.connectSerial}
+          onToggleBroadcast={controller.toggleBroadcast}
+        />
       )}
     </>
   )
