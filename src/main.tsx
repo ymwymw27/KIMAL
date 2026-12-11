@@ -1,8 +1,8 @@
 import ReactDOM from 'react-dom/client'
-// 화면 전체를 본명조(Noto Serif KR) 한 가족으로 통일한다. 굵기만 바꿔 쓴다.
-import '@fontsource/noto-serif-kr/400.css'
-import '@fontsource/noto-serif-kr/700.css'
-import '@fontsource/noto-serif-kr/900.css'
+// 큰 글자: Oswald(가짜 키릴에 쓸 키릴 글자 포함) / 본문: Special Elite(타자기)
+import '@fontsource/oswald/500.css'
+import '@fontsource/oswald/700.css'
+import '@fontsource/special-elite/400.css'
 import App from './App'
 import './index.css'
 

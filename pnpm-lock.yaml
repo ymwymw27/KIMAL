@@ -8,9 +8,12 @@ importers:
 
   .:
     dependencies:
-      '@fontsource/noto-serif-kr':
-        specifier: ^5.3.2
-        version: 5.3.2
+      '@fontsource/oswald':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/special-elite':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@supabase/supabase-js':
         specifier: ^2.119.2
         version: 2.119.2
@@ -69,8 +72,11 @@ packages:
   '@emnapi/wasi-threads@1.2.2':
     resolution: {integrity: sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA==}
 
-  '@fontsource/noto-serif-kr@5.3.2':
-    resolution: {integrity: sha512-Pn8CYcIFEA6LWzTlCobFuG2S50Ok4zVigM33DGl8Eo9FRSQQLaXRlj0DvjJyLkMOrsPshJr9VRn2Msa05iZYig==}
+  '@fontsource/oswald@5.3.1':
+    resolution: {integrity: sha512-O361rZh0GFNCui7R9o8i2meojQS0u5INNqZdSk5hQ0lRRmoz5Ua4Q8qu2Bl2F97R7rz7oupTsQPeUW4rEwFPSw==}
+
+  '@fontsource/special-elite@5.3.1':
+    resolution: {integrity: sha512-FhXVJhNc+h6NCekbrLItM74x7maX1qg0PxCYVjJ9E20a5O6qqXJcH9BMvzoZlt3Cha9+y0Yio7rTsGerK5eTQA==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -982,7 +988,9 @@ snapshots:
       tslib: 2.8.1
     optional: true
 
-  '@fontsource/noto-serif-kr@5.3.2': {}
+  '@fontsource/oswald@5.3.1': {}
+
+  '@fontsource/special-elite@5.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

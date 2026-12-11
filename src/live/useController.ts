@@ -61,7 +61,7 @@ export function useController(enabled: boolean) {
       e.nearSince = now
       e.nearCount += 1
       const closest = [...subjects].sort((a, b) => b.w * b.h - a.w * a.h)[0]
-      addLog(now, closest ? subjectName(closest.id) : '미확인 피관찰자', '근접 범위 진입')
+      addLog(now, closest ? subjectName(closest.id) : 'UNIDENTIFIED', 'ENTERED PROXIMITY')
     }
     if (state !== 'near') e.nearSince = null
     if (state !== e.lastState) arduino.current.sendLevel(state === 'near' ? 2 : state === 'observing' ? 1 : 0)
@@ -194,9 +194,9 @@ export function useController(enabled: boolean) {
           .map((d) => ({ x: d.bbox[0] / W, y: d.bbox[1] / H, w: d.bbox[2] / W, h: d.bbox[3] / H }))
         const now = Date.now()
         for (const ev of engine.current.tracker.update(boxes, now)) {
-          if (ev.type === 'enter') addLog(ev.at, subjectName(ev.id), '관찰 시작')
+          if (ev.type === 'enter') addLog(ev.at, subjectName(ev.id), 'OBSERVATION STARTED')
           else {
-            addLog(ev.at, subjectName(ev.id), '관찰 범위 이탈')
+            addLog(ev.at, subjectName(ev.id), 'LEFT THE FRAME')
             engine.current.durations.push(ev.seconds)
           }
         }
