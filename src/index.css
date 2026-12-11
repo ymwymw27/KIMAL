@@ -377,7 +377,7 @@ ul {
 }
 
 .cam-panel {
-  padding: 26px;
+  padding: 26px 44px 26px 26px;
   min-height: 0;
   background: var(--black);
 }
@@ -418,7 +418,7 @@ ul {
   display: grid;
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   min-height: 0;
-  margin: 34px 26px 22px -44px;
+  margin: 34px 26px 22px -14px;
   padding: 30px 26px 18px;
   background: var(--black-2) var(--grain);
   border: 1px solid var(--line);
@@ -606,12 +606,54 @@ ul {
 
 /* 버튼 대신 체크 칸 */
 .ledger-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 2px solid var(--white);
+}
+
+.control-list {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding-top: 12px;
-  border-top: 2px solid var(--white);
+}
+
+/* QR 쪽지: 밝은 종이에 검은 무늬 (폰 카메라가 잘 읽도록) */
+.qr-slip {
+  position: relative;
+  width: 132px;
+  margin: -40px 0 0;
+  padding: 8px 8px 6px;
+  background: var(--white);
+  color: var(--black);
+  transform: rotate(-2.5deg);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+
+.qr-slip svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.qr-slip figcaption {
+  margin-top: 5px;
+  font-size: 9px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.qr-slip .qr-tape {
+  background: rgba(143, 138, 130, 0.6);
+  top: -12px;
+  left: 50%;
+  width: 64px;
+  height: 22px;
+  margin-left: -32px;
+  transform: rotate(4deg);
 }
 
 .check {
@@ -757,7 +799,7 @@ ul {
 
 .dossier-body {
   display: grid;
-  grid-template-columns: 540px minmax(0, 1fr);
+  grid-template-columns: clamp(440px, min(36vw, calc((100vh - 600px) * 16 / 9 + 100px)), 700px) minmax(0, 1fr);
   align-items: start;
 }
 
@@ -765,8 +807,8 @@ ul {
 .file-card {
   position: sticky;
   top: 24px;
-  height: calc(100vh - 48px);
-  overflow: auto;
+  max-height: calc(100vh - 48px);
+  overflow: hidden;
   margin: 24px 8px 24px 28px;
   padding: 28px 30px;
   background: var(--black-2) var(--grain);
@@ -975,10 +1017,25 @@ ul {
 }
 
 /* 보고서 */
-/* 보고서 */
+/* 보고서: 남는 폭의 가운데에 놓는다 */
 .report {
-  padding: 0 48px 64px;
-  max-width: 900px;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 56px 64px;
+}
+
+/* 컴퓨터에서는 최근 기록을 카드에서 뺀다 (보고서 ART. 4에 같은 기록이 있다) */
+@media (min-width: 1024px) {
+  .file-card .file-log {
+    display: none;
+  }
+
+  /* 카드 안은 스크롤되지 않는다: 화면이 낮으면 사진을 줄여 카드 전체가 한 화면에 들어오게 한다 */
+  .file-card .file-photo {
+    max-width: calc((100vh - 600px) * 16 / 9);
+    min-width: 240px;
+  }
 }
 
 /* 선언: 벽에 테이프로 붙인 공고문 */

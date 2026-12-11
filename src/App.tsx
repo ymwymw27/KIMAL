@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { fauxCyrillic } from './faux'
+import { QR_PATH, QR_SIZE, QR_URL } from './qr'
 import { channelConfigured } from './live/channel'
 import { useController, type CameraStatus, type SerialStatus } from './live/useController'
 import { useViewer } from './live/useViewer'
@@ -239,6 +240,24 @@ function NearEffect() {
   return <div className="near-fx" aria-hidden="true" />
 }
 
+// 장부에 테이프로 붙여 둔 QR 쪽지: 폰으로 찍으면 피관찰자 파일이 열린다
+function QrSlip() {
+  return (
+    <figure className="qr-slip">
+      <span className="tape qr-tape" aria-hidden="true" />
+      <svg viewBox={`-2 -2 ${QR_SIZE + 4} ${QR_SIZE + 4}`} role="img" aria-label={`QR code: ${QR_URL}`} shapeRendering="crispEdges">
+        <rect x={-2} y={-2} width={QR_SIZE + 4} height={QR_SIZE + 4} fill="#ece8e1" />
+        <path d={QR_PATH} fill="#0c0b0a" />
+      </svg>
+      <figcaption>
+        SCAN TO RECEIVE
+        <br />
+        YOUR SUBJECT FILE
+      </figcaption>
+    </figure>
+  )
+}
+
 function SubjectBox({ subject, now, locked }: { subject: Subject; now: number; locked: boolean }) {
   return (
     <div
@@ -454,11 +473,14 @@ function MonitorScreen({
           </section>
 
           <section className="ledger-controls" aria-label="Controls">
-            <SensorCheck status={serialStatus} onConnect={onConnectSerial} />
-            <Check checked={!live.broadcasting} label="STOP BROADCAST" onClick={onToggleBroadcast} />
-            <a className="see-also" href="#/view">
-              SEE ALSO: SUBJECT FILE, FORM MO-7
-            </a>
+            <div className="control-list">
+              <SensorCheck status={serialStatus} onConnect={onConnectSerial} />
+              <Check checked={!live.broadcasting} label="STOP BROADCAST" onClick={onToggleBroadcast} />
+              <a className="see-also" href="#/view">
+                SEE ALSO: SUBJECT FILE, FORM MO-7
+              </a>
+            </div>
+            <QrSlip />
           </section>
         </aside>
       </div>
