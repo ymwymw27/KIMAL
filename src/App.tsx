@@ -271,9 +271,9 @@ function QrSlip() {
         <path d={QR_PATH} style={{ fill: 'var(--black)' }} />
       </svg>
       <figcaption>
-        SCAN TO RECEIVE
+        SCAN FOR
         <br />
-        YOUR SUBJECT FILE
+        YOUR FILE
       </figcaption>
     </figure>
   )
@@ -853,7 +853,7 @@ function ReportView({
             <h2>
               <Faux text="KEYWORDS" />
             </h2>
-            <p className="article-lead">Three keywords, in the order a visitor meets them.</p>
+            <p className="article-lead">In the order a visitor meets them.</p>
             <ol className="keyword-list">
               <li>
                 <span className="keyword-no">1</span>
@@ -1001,16 +1001,16 @@ function ReportView({
                 </dd>
               </div>
               <div>
-                <dt>FUNCTION 1</dt>
-                <dd>Person detection and numbering in the browser, from OBSERVE.</dd>
+                <dt>DETECTION</dt>
+                <dd>OBSERVE: the browser finds people in the camera image and numbers them.</dd>
               </div>
               <div>
-                <dt>FUNCTION 2</dt>
-                <dd>Proximity alert on the lamp, the laptop and the phone at once, from APPROACH.</dd>
+                <dt>ALERT</dt>
+                <dd>APPROACH: the lamp, the laptop and every phone show the proximity alert at the same moment.</dd>
               </div>
               <div>
-                <dt>FUNCTION 3</dt>
-                <dd>A subject file issued to each phone, with a live log and tally of visits, from FILE.</dd>
+                <dt>SUBJECT FILE</dt>
+                <dd>FILE: each phone that scans the QR code is issued a file with its own number, a live log and a tally of visits.</dd>
               </div>
             </dl>
           </section>

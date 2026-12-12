@@ -1362,6 +1362,22 @@ ul {
   }
 }
 
+/* 애매한 줄바꿈 방지: 마지막 줄에 단어 하나만 남지 않게 */
+p,
+dd,
+li,
+figcaption {
+  text-wrap: pretty;
+}
+
+h1,
+h2,
+h3,
+h4,
+.concept {
+  text-wrap: balance;
+}
+
 /* ───────── 마크: 렌즈 하나가 박힌 상자 (조명의 정면) ───────── */
 .mark {
   flex: none;
@@ -1714,5 +1730,65 @@ ul {
   .specimen {
     justify-content: flex-start;
     min-height: 0;
+  }
+}
+
+/* 낮은 노트북 화면 (브라우저 주소창을 뺀 높이가 900px 이하): 장부를 촘촘하게 해서 관찰 기록 칸을 지킨다 */
+@media (min-width: 1024px) and (max-height: 900px) {
+  .ledger {
+    margin-top: var(--s-5);
+    padding: var(--s-5) var(--s-5) var(--s-3);
+  }
+
+  .status-form {
+    padding: var(--s-1) 0 var(--s-2);
+  }
+
+  .status-form .form-line:last-child {
+    margin-top: 48px;
+  }
+
+  .status-stamp {
+    top: 6px;
+    font-size: var(--fs-6);
+  }
+
+  .tally-row {
+    min-height: 30px;
+    padding: 0;
+  }
+
+  .ledger-stats {
+    padding: var(--s-1) 0;
+  }
+
+  .ledger-log {
+    min-height: 96px;
+    padding: var(--s-2) 0 var(--s-1);
+  }
+
+  .ledger-title {
+    margin-bottom: var(--s-1);
+  }
+
+  .lamp-set {
+    padding: var(--s-2) 0;
+  }
+
+  .lamp-options {
+    margin-top: var(--s-1);
+  }
+
+  .ledger-controls {
+    padding-top: var(--s-2);
+  }
+
+  .qr-slip {
+    width: 92px;
+    margin-top: var(--s-2);
+  }
+
+  .qr-slip figcaption {
+    font-size: var(--fs-1);
   }
 }
