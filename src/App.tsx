@@ -764,10 +764,10 @@ function ReportView({
             <CameraStage stream={isController ? stream : null} image={isController ? null : image} live={live}>
               {waiting && (
                 <CameraMessage
-                  title="AWAITING SIGNAL"
+                  title="CONTROL ROOM CLOSED"
                   body={
                     channelConfigured()
-                      ? 'The feed will appear when the control room starts broadcasting.'
+                      ? 'The lamp keeps watching on its own. The live feed returns when the control room is on duty.'
                       : 'Supabase is not configured.'
                   }
                 />
