@@ -611,7 +611,7 @@ function Standards() {
           </div>
         ))}
       </dl>
-      <p className="std-note">Letter spacing is always 0. Line height is 1 for headings and 1.45 for text.</p>
+      <p className="std-note">Letter spacing is 0.03em for Oswald headings and 0 for text. Line height is 1 for headings and 1.45 for text.</p>
 
       <h3 className="std-title">Spacing and radius</h3>
       <ul className="space-list">

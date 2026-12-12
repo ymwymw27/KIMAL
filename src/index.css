@@ -36,6 +36,9 @@
   --fs-7: 36px;
   --fs-8: 56px;
 
+  /* 자간: 폭이 좁은 Oswald 제목만 살짝 띄우고, 본문은 0 */
+  --track-display: 0.03em;
+
   /* 간격 */
   --s-1: 4px;
   --s-2: 8px;
@@ -112,6 +115,7 @@ ul {
 
 .faux {
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   text-transform: uppercase;
 }
 
@@ -214,6 +218,7 @@ ul {
 
 .camera-message strong {
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-5);
   line-height: 1.1;
@@ -248,6 +253,7 @@ ul {
 
 .near-stamp strong {
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: clamp(30px, 11cqw, 120px);
   line-height: 1;
@@ -366,6 +372,7 @@ ul {
 
 .spine-title {
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-7);
   line-height: 1;
@@ -521,6 +528,7 @@ ul {
   padding: 2px var(--s-3) var(--s-1);
   border: 5px solid currentColor;
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-7);
   line-height: 1;
@@ -614,6 +622,7 @@ ul {
 
 .ledger-title {
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-5);
   line-height: 1.2;
@@ -701,6 +710,7 @@ ul {
   border: 2px solid var(--white);
   color: var(--red);
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-6);
   line-height: 1;
@@ -786,6 +796,7 @@ ul {
   gap: var(--s-8);
   white-space: nowrap;
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 500;
   font-size: var(--fs-5);
   animation: ticker 60s linear infinite;
@@ -873,6 +884,7 @@ ul {
 
 .file-label {
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-6);
   line-height: 1.1;
@@ -881,6 +893,7 @@ ul {
 .file-no {
   margin-top: var(--s-1);
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-6);
   line-height: 1;
@@ -926,6 +939,7 @@ ul {
   border-radius: var(--radius-round);
   color: var(--red);
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-2);
   opacity: 0.9;
@@ -968,6 +982,7 @@ ul {
   background: rgba(12, 11, 10, 0.85);
   color: var(--red);
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-5);
   line-height: 1.1;
@@ -1086,6 +1101,7 @@ ul {
 
 .declare-text {
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: clamp(34px, 4.4vw, 64px);
   line-height: 1.05;
@@ -1138,6 +1154,7 @@ ul {
 .article h2 {
   margin-bottom: var(--s-3);
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-6);
   line-height: 1.1;
@@ -1176,6 +1193,7 @@ ul {
 
 .operation-list strong {
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-5);
   line-height: 1.1;
@@ -1455,6 +1473,7 @@ h4,
 
 .keyword-no {
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-8);
   line-height: 0.9;
@@ -1464,6 +1483,7 @@ h4,
 
 .keyword-list h3 {
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-7);
   line-height: 1;
@@ -1586,6 +1606,7 @@ h4,
 
 .type-display {
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-7);
   line-height: 1;
@@ -1651,6 +1672,7 @@ h4,
 
 .component-list h4 {
   font-family: var(--display);
+  letter-spacing: var(--track-display);
   font-weight: 700;
   font-size: var(--fs-5);
   line-height: 1.2;
