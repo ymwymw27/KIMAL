@@ -502,7 +502,12 @@ ul {
 }
 
 .status-form .form-line:last-child {
-  margin-top: var(--s-8);
+  margin-top: var(--s-4);
+}
+
+/* 상태 칸은 도장이 밑줄 위에 올라앉을 만큼 높게 */
+.status-form .form-line:first-child .form-blank {
+  min-height: 60px;
 }
 
 .form-label {
@@ -524,7 +529,7 @@ ul {
 .status-stamp {
   position: absolute;
   left: 64px;
-  top: 14px;
+  top: 12px;
   padding: 2px var(--s-3) var(--s-1);
   border: 5px solid currentColor;
   font-family: var(--display);
@@ -1767,11 +1772,15 @@ h4,
   }
 
   .status-form .form-line:last-child {
-    margin-top: 48px;
+    margin-top: var(--s-3);
+  }
+
+  .status-form .form-line:first-child .form-blank {
+    min-height: 46px;
   }
 
   .status-stamp {
-    top: 6px;
+    top: 4px;
     font-size: var(--fs-6);
   }
 
