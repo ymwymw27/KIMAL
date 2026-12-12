@@ -17,19 +17,23 @@ import {
 
 export type { MonitorState }
 
-const states: Record<MonitorState, { label: string; description: string; stamp: string }> = {
-  idle: { label: 'STANDBY', description: 'Scanning the area.', stamp: 'STANDBY' },
-  observing: { label: 'WATCHING', description: 'Recording the position of each subject.', stamp: 'UNDER WATCH' },
-  near: { label: 'PROXIMITY', description: 'A subject has approached the device.', stamp: 'PROXIMITY' },
+// 상태 이름은 조명 명판, 아두이노, 화면에서 모두 같은 단어를 쓴다.
+const states: Record<MonitorState, { label: string }> = {
+  idle: { label: 'STANDBY' },
+  observing: { label: 'WATCHING' },
+  near: { label: 'PROXIMITY' },
 }
 
 const slogans = [
   'OBSERVATION IS PROTECTION.',
   'A COOPERATIVE CITIZEN IS A SAFE CITIZEN.',
-  'YOUR FACE IS NOT STORED. YOUR NUMBER IS.',
+  'WE KEEP YOUR NUMBER.',
   'EVERY ROOM HAS A LIGHT.',
   'THANK YOU FOR YOUR COOPERATION.',
 ]
+
+const REPO_URL = 'https://github.com/ymwymw27/KIMAL'
+const SITE_URL = 'https://ymwymw27.github.io/KIMAL/'
 
 // 큰 글자: 가짜 키릴로 찍는다. 화면 읽기 프로그램에는 원래 영어를 읽어 준다.
 function Faux({ text }: { text: string }) {
@@ -109,6 +113,17 @@ function Redact({ children }: { children: ReactNode }) {
   )
 }
 
+// 이 조명의 정면: 정사각형 상자 한가운데 렌즈 하나. 기관의 상징으로 도장, 책등, 경고에 쓴다.
+function Mark({ size = 24, className }: { size?: number; className?: string }) {
+  return (
+    <svg className={className ? `mark ${className}` : 'mark'} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <rect x="1.5" y="1.5" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2.6" />
+      <circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <circle cx="12" cy="12" r="3.4" fill="currentColor" />
+    </svg>
+  )
+}
+
 // 결재란: 담당, 계장은 도장, 과장은 부재 (근접이면 긴급 도장)
 function Approval({ state }: { state: MonitorState }) {
   return (
@@ -121,10 +136,14 @@ function Approval({ state }: { state: MonitorState }) {
         </tr>
         <tr>
           <td>
-            <span className="seal s1">SEEN</span>
+            <span className="seal s1">
+              <Mark size={22} />
+            </span>
           </td>
           <td>
-            <span className="seal s2">OK</span>
+            <span className="seal s2">
+              <Mark size={22} />
+            </span>
           </td>
           <td>{state === 'near' ? <span className="seal s3">URGENT</span> : <span className="absent">ABSENT</span>}</td>
         </tr>
@@ -143,6 +162,7 @@ function wobble(seed: number) {
 function Spine({ sub }: { sub: string }) {
   return (
     <header className="spine">
+      <Mark size={34} className="spine-mark" />
       <p className="spine-sub">{sub}</p>
       <p className="spine-title">
         <Faux text="LITTLE BROTHER" />
@@ -226,6 +246,7 @@ function NearStamp({ since, page }: { since: number | null; page?: boolean }) {
   return (
     <div className={page ? 'near-stamp is-page' : 'near-stamp'} role={page ? 'alert' : undefined}>
       <strong>
+        <Mark className="near-mark" />
         <Faux text="PROXIMITY" />
       </strong>
       <span>
@@ -246,8 +267,8 @@ function QrSlip() {
     <figure className="qr-slip">
       <span className="tape qr-tape" aria-hidden="true" />
       <svg viewBox={`-2 -2 ${QR_SIZE + 4} ${QR_SIZE + 4}`} role="img" aria-label={`QR code: ${QR_URL}`} shapeRendering="crispEdges">
-        <rect x={-2} y={-2} width={QR_SIZE + 4} height={QR_SIZE + 4} fill="#ece8e1" />
-        <path d={QR_PATH} fill="#0c0b0a" />
+        <rect x={-2} y={-2} width={QR_SIZE + 4} height={QR_SIZE + 4} style={{ fill: 'var(--white)' }} />
+        <path d={QR_PATH} style={{ fill: 'var(--black)' }} />
       </svg>
       <figcaption>
         SCAN TO RECEIVE
@@ -351,7 +372,7 @@ function ObservationLog({ log, limit }: { log: LogRecord[]; limit: number }) {
   return (
     <ol className="log-list">
       {log.slice(0, limit).map((record) => (
-        <li key={record.key} className={record.event.includes('PROXIMITY') ? 'is-near' : ''}>
+        <li key={record.key} className={record.event === 'ENTERED PROXIMITY' ? 'is-near' : ''}>
           <time>{record.time}</time>
           <strong>{record.subject}</strong>
           <span>{record.event}</span>
@@ -398,6 +419,8 @@ function MonitorScreen({
   modelReady,
   onConnectSerial,
   onToggleBroadcast,
+  override,
+  onOverride,
 }: {
   live: LiveData
   stream: MediaStream | null
@@ -406,6 +429,8 @@ function MonitorScreen({
   modelReady: boolean
   onConnectSerial: () => void
   onToggleBroadcast: () => void
+  override: MonitorState | null
+  onOverride: (next: MonitorState | null) => void
 }) {
   const current = states[live.state]
 
@@ -417,7 +442,7 @@ function MonitorScreen({
   return (
     <main className={`terminal state-${live.state}`}>
       {live.state === 'near' && <NearEffect />}
-      <Spine sub="MINISTRY OF OBSERVATION / TERMINAL 01" />
+      <Spine sub="MINISTRY OF OBSERVATION" />
 
       <div className="term-body">
         <section className="cam-panel" aria-label="Surveillance camera">
@@ -435,7 +460,6 @@ function MonitorScreen({
 
         <aside className="ledger" aria-label="Observation ledger">
           <span className="clip" aria-hidden="true" />
-          <p className="form-no">FORM MO-3</p>
 
           <section className={`status-form is-${live.state}`} aria-label={`Status: ${current.label}`}>
             <p className="form-line">
@@ -443,7 +467,7 @@ function MonitorScreen({
               <span className="form-blank" />
             </p>
             <p className="status-stamp" aria-hidden="true">
-              <Faux text={current.stamp} />
+              <Faux text={current.label} />
             </p>
             <p className="form-line">
               <span className="form-label">OPERATOR</span>
@@ -472,12 +496,23 @@ function MonitorScreen({
             <ObservationLog log={live.log} limit={14} />
           </section>
 
+          {/* 화면에서 조명 단계를 직접 지정한다 (센서가 바꾸는 것과 같은 세 단계) */}
+          <section className="lamp-set" aria-label="Set lamp">
+            <p className="form-label">SET LAMP</p>
+            <div className="lamp-options">
+              <Check checked={override === null} label="AUTO" onClick={() => onOverride(null)} />
+              <Check checked={override === 'idle'} label="STANDBY" onClick={() => onOverride('idle')} />
+              <Check checked={override === 'observing'} label="WATCHING" onClick={() => onOverride('observing')} />
+              <Check checked={override === 'near'} label="PROXIMITY" onClick={() => onOverride('near')} />
+            </div>
+          </section>
+
           <section className="ledger-controls" aria-label="Controls">
             <div className="control-list">
               <SensorCheck status={serialStatus} onConnect={onConnectSerial} />
               <Check checked={!live.broadcasting} label="STOP BROADCAST" onClick={onToggleBroadcast} />
               <a className="see-also" href="#/view">
-                SEE ALSO: SUBJECT FILE, FORM MO-7
+                SEE ALSO: SUBJECT FILE
               </a>
             </div>
             <QrSlip />
@@ -487,6 +522,189 @@ function MonitorScreen({
 
       <Ticker />
     </main>
+  )
+}
+
+// 디자인 시스템 문서: 화면에 쓰인 값과 부품을 그대로 보여 준다 (index.css의 :root 토큰과 같은 값)
+const colorTokens = [
+  { name: '--black', hex: '#0C0B0A', role: 'Background. Dark modules of the QR code.' },
+  { name: '--black-2', hex: '#161412', role: 'Paper: ledger, subject file, notice.' },
+  { name: '--black-3', hex: '#221F1C', role: 'Camera frame.' },
+  { name: '--line', hex: '#3A3632', role: 'Paper edges and thin rules.' },
+  { name: '--white', hex: '#ECE8E1', role: 'Text, thick rules, QR paper.' },
+  { name: '--ash', hex: '#8F8A82', role: 'Labels. STANDBY stamp.' },
+  { name: '--red', hex: '#C8211A', role: 'The lamp light: spine, alerts, current state.' },
+  { name: '--on-red', hex: '#F6EFE6', role: 'Text printed on red.' },
+  { name: '--detect', hex: '#3CE07A', role: 'Subject boxes on the camera only.' },
+  { name: '--detect-ink', hex: '#06200F', role: 'Text on subject box labels.' },
+]
+
+const typeTokens = [
+  { name: '--display', font: 'Oswald 700', use: 'Headings and stamps. Always printed in fake Cyrillic.', cls: 'type-display', sample: 'UNDER OBSERVATION' },
+  { name: '--text', font: 'Special Elite 400', use: 'Body text, labels and typed values.', cls: 'type-text', sample: 'Subject 07 entered proximity.' },
+  { name: '--osd', font: 'Galmuri11', use: 'Camera overlay only.', cls: 'type-osd', sample: 'CAM 01  REC  00:47' },
+]
+
+const sizeTokens = [
+  ['--fs-1', '10'],
+  ['--fs-2', '12'],
+  ['--fs-3', '14'],
+  ['--fs-4', '16'],
+  ['--fs-5', '20'],
+  ['--fs-6', '26'],
+  ['--fs-7', '36'],
+  ['--fs-8', '56'],
+]
+
+const spaceTokens = [
+  ['--s-1', 4],
+  ['--s-2', 8],
+  ['--s-3', 12],
+  ['--s-4', 16],
+  ['--s-5', 24],
+  ['--s-6', 32],
+  ['--s-7', 48],
+  ['--s-8', 64],
+] as const
+
+function Standards() {
+  return (
+    <section className="article standards" id="standards">
+      <h2>
+        <Faux text="STANDARDS" />
+      </h2>
+      <p className="article-lead">The design system. Every screen of LITTLE BROTHER uses only these values and parts.</p>
+
+      <h3 className="std-title">Colour</h3>
+      <ul className="swatch-list">
+        {colorTokens.map((t) => (
+          <li key={t.name}>
+            <span className="swatch" style={{ background: `var(${t.name})` }} />
+            <code>{t.name}</code>
+            <span className="swatch-hex">{t.hex}</span>
+            <span className="swatch-role">{t.role}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="std-note">Red and white may be used with transparency for glows, tape and shadows. No other colours.</p>
+
+      <h3 className="std-title">Type</h3>
+      <ul className="type-list">
+        {typeTokens.map((t) => (
+          <li key={t.name}>
+            <div className="type-meta">
+              <code>{t.name}</code>
+              <span>{t.font}</span>
+              <span className="swatch-role">{t.use}</span>
+            </div>
+            <p className={t.cls}>{t.cls === 'type-display' ? <Faux text={t.sample} /> : t.sample}</p>
+          </li>
+        ))}
+      </ul>
+      <dl className="token-row">
+        {sizeTokens.map(([n, v]) => (
+          <div key={n}>
+            <dt>
+              <code>{n}</code>
+            </dt>
+            <dd>{v}px</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="std-note">Letter spacing is always 0. Line height is 1 for headings and 1.45 for text.</p>
+
+      <h3 className="std-title">Spacing and radius</h3>
+      <ul className="space-list">
+        {spaceTokens.map(([n, v]) => (
+          <li key={n}>
+            <code>{n}</code>
+            <span className="space-bar" style={{ width: v }} />
+            <span>{v}px</span>
+          </li>
+        ))}
+      </ul>
+      <p className="std-note">
+        Radius is 0 everywhere: paper, frames and boxes have square corners. The only round shapes are seals and the
+        lens.
+      </p>
+
+      <h3 className="std-title">Components</h3>
+      <ul className="component-list">
+        <li>
+          <div className="specimen">
+            <Mark size={56} />
+          </div>
+          <div>
+            <h4>
+              <Faux text="SEAL" />
+            </h4>
+            <p>The front of the lamp. Used on the spine, approval seals and the proximity alert.</p>
+          </div>
+        </li>
+        <li>
+          <div className="specimen">
+            <span className="status-stamp std-stamp">
+              <Faux text="WATCHING" />
+            </span>
+          </div>
+          <div>
+            <h4>
+              <Faux text="STATE STAMP" />
+            </h4>
+            <p>Shows the current state. Ash for STANDBY, white for WATCHING, red for PROXIMITY.</p>
+          </div>
+        </li>
+        <li>
+          <div className="specimen">
+            <span className="std-checks">
+              <Check checked label="AUTO" />
+              <Check checked={false} label="PROXIMITY" />
+            </span>
+          </div>
+          <div>
+            <h4>
+              <Faux text="CHECK BOX" />
+            </h4>
+            <p>Every control on the screen. A red X is typed in when it is on.</p>
+          </div>
+        </li>
+        <li>
+          <div className="specimen">
+            <Tally count={7} />
+          </div>
+          <div>
+            <h4>
+              <Faux text="TALLY" />
+            </h4>
+            <p>Counts of people. Four strokes and a fifth across, next to a typed number.</p>
+          </div>
+        </li>
+        <li>
+          <div className="specimen">
+            <Redact>BUREAU 3</Redact>
+          </div>
+          <div>
+            <h4>
+              <Faux text="REDACTION BAR" />
+            </h4>
+            <p>Hides what the ministry does not disclose.</p>
+          </div>
+        </li>
+        <li>
+          <div className="specimen">
+            <span className="std-box">
+              <span className="subject-label">SUBJECT 07&nbsp;&nbsp;00:12</span>
+            </span>
+          </div>
+          <div>
+            <h4>
+              <Faux text="SUBJECT BOX" />
+            </h4>
+            <p>Drawn around each detected person on the camera. The only green on the screen.</p>
+          </div>
+        </li>
+      </ul>
+    </section>
   )
 }
 
@@ -520,20 +738,20 @@ function ReportView({
     <main className={`dossier state-${live.state}`}>
       {live.state === 'near' && <NearEffect />}
       {live.state === 'near' && <NearStamp since={live.nearSince} page />}
-      <Spine sub="MINISTRY OF OBSERVATION / SUBJECT FILE" />
+      <Spine sub="MINISTRY OF OBSERVATION" />
 
       <div className="dossier-body">
         <aside className="file-card">
           {/* 폰에서는 책등 대신 서류 맨 위에 인쇄된 머리글 */}
           <div className="letterhead">
             <p className="letterhead-title">
+              <Mark size={30} />
               <Faux text="LITTLE BROTHER" />
             </p>
             <p className="letterhead-sub">MINISTRY OF OBSERVATION</p>
           </div>
           <div className="file-top">
             <div className="file-id">
-              <p className="file-form">FORM MO-7</p>
               <p className="file-label">
                 <Faux text="SUBJECT FILE" />
               </p>
@@ -557,7 +775,7 @@ function ReportView({
               {stopped && <CameraMessage title="BROADCAST STOPPED" body="The broadcast was stopped by the operator." />}
             </CameraStage>
             <p className={`stamp is-${live.state}`}>
-              <Faux text={current.stamp} />
+              <Faux text={current.label} />
             </p>
           </div>
 
@@ -606,12 +824,12 @@ function ReportView({
           </div>
 
           <a className="see-also monitor-return-link" href="#/">
-            SEE ALSO: CONTROL ROOM, TERMINAL 01
+            SEE ALSO: CONTROL ROOM
           </a>
         </aside>
 
         <article className="report">
-          {/* 벽에 테이프로 붙인 공고문 한 장 */}
+          {/* 벽에 테이프로 붙인 공고문: 메인 컨셉 */}
           <section className="declare">
             <div className="notice-sheet">
               <span className="tape t-left" aria-hidden="true" />
@@ -624,44 +842,191 @@ function ReportView({
                   <Faux text="UNDER OBSERVATION." />
                 </span>
               </p>
+              <p className="concept">
+                LITTLE BROTHER is a lamp that watches a room and files everyone who enters it as a number.
+              </p>
             </div>
           </section>
 
+          {/* 키워드 3개: 방문자가 겪는 순서대로 */}
           <section className="article">
-            <p className="article-no">ART. 1</p>
             <h2>
-              <Faux text="OVERVIEW" />
+              <Faux text="KEYWORDS" />
             </h2>
-            <div className="article-body">
-              <p>Big Brother is no longer big. He has shrunk to the size of a single lamp in the room.</p>
-              <p>
-                LITTLE BROTHER is a cube lamp built from aluminium profiles. It hangs in the air, held from above,
-                and behind its perforated panels sit a small camera and a motion sensor.
-              </p>
-              <p>
-                It records people not by name or face, but by number and position. The closer you come, the redder the
-                light becomes.
-              </p>
-              <p>
-                Lamps of this type are currently installed in <Redact>1,240 public</Redact> facilities across{' '}
-                <Redact>the capital</Redact>.
-              </p>
-            </div>
+            <p className="article-lead">Three keywords, in the order a visitor meets them.</p>
+            <ol className="keyword-list">
+              <li>
+                <span className="keyword-no">1</span>
+                <div>
+                  <h3>
+                    <Faux text="OBSERVE" />
+                  </h3>
+                  <p>The camera at the centre of the lamp finds each person in the room.</p>
+                  <dl className="pair">
+                    <div>
+                      <dt>LAMP</dt>
+                      <dd>Camera lens in the middle of the front face. The light rises to the middle level.</dd>
+                    </div>
+                    <div>
+                      <dt>SCREEN</dt>
+                      <dd>Each person is boxed in green and given a subject number.</dd>
+                    </div>
+                  </dl>
+                </div>
+              </li>
+              <li>
+                <span className="keyword-no">2</span>
+                <div>
+                  <h3>
+                    <Faux text="APPROACH" />
+                  </h3>
+                  <p>The motion sensor reacts when someone comes within about 3 m.</p>
+                  <dl className="pair">
+                    <div>
+                      <dt>LAMP</dt>
+                      <dd>The red light goes to full strength.</dd>
+                    </div>
+                    <div>
+                      <dt>SCREEN</dt>
+                      <dd>A PROXIMITY stamp, a red pulse and noise across the screen. Android phones vibrate.</dd>
+                    </div>
+                  </dl>
+                </div>
+              </li>
+              <li>
+                <span className="keyword-no">3</span>
+                <div>
+                  <h3>
+                    <Faux text="FILE" />
+                  </h3>
+                  <p>Every visit is written down as a number and a time. Faces are never saved.</p>
+                  <dl className="pair">
+                    <div>
+                      <dt>LAMP</dt>
+                      <dd>A black box with a name plate, like official equipment.</dd>
+                    </div>
+                    <div>
+                      <dt>SCREEN</dt>
+                      <dd>The subject file, the observation ledger, tally marks and the approval box.</dd>
+                    </div>
+                  </dl>
+                </div>
+              </li>
+            </ol>
           </section>
 
           <section className="article">
-            <p className="article-no">ART. 2</p>
+            <h2>
+              <Faux text="OPERATION" />
+            </h2>
+            <ol className="operation-list">
+              <li className={live.state === 'idle' ? 'is-current' : ''}>
+                <strong>
+                  <Faux text="STANDBY" />
+                </strong>
+                <span>No one in the room. The lamp stays on, dim and red.</span>
+              </li>
+              <li className={live.state === 'observing' ? 'is-current' : ''}>
+                <strong>
+                  <Faux text="WATCHING" />
+                </strong>
+                <span>The camera finds a person. The lamp brightens one step and the person gets a number.</span>
+              </li>
+              <li className={live.state === 'near' ? 'is-current' : ''}>
+                <strong>
+                  <Faux text="PROXIMITY" />
+                </strong>
+                <span>The sensor detects someone close. The lamp goes to full red and every screen shows the alert.</span>
+              </li>
+            </ol>
+          </section>
+
+          {/* 하드웨어와 화면이 어떻게 이어지는지 */}
+          <section className="article">
+            <h2>
+              <Faux text="LAMP AND SCREEN" />
+            </h2>
+            <dl className="spec-list link-list">
+              <div>
+                <dt>COLOUR</dt>
+                <dd>
+                  The black housing and the red light become the two colours of the screen. Red appears only where the
+                  lamp itself would glow: the spine, alerts and the current state.
+                </dd>
+              </div>
+              <div>
+                <dt>SENSORS</dt>
+                <dd>
+                  The camera means someone is seen, so the screen draws a box. The motion sensor means someone is close,
+                  so the screen stamps PROXIMITY.
+                </dd>
+              </div>
+              <div>
+                <dt>FORM</dt>
+                <dd>
+                  <span className="form-motif">
+                    <Mark size={40} />
+                    <span>
+                      The front of the lamp is a square with one lens in the middle. The same shape is the ministry's
+                      seal on stamps, the spine and the alert.
+                    </span>
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt>NAMES</dt>
+                <dd>LITTLE BROTHER, STANDBY, WATCHING and PROXIMITY are written the same way on the lamp's name plate and on every screen.</dd>
+              </div>
+            </dl>
+          </section>
+
+          {/* 하드웨어와 이어지는 소프트웨어 */}
+          <section className="article">
+            <h2>
+              <Faux text="SOFTWARE" />
+            </h2>
+            <dl className="spec-list">
+              <div>
+                <dt>SCREENS</dt>
+                <dd>
+                  CONTROL ROOM runs on the laptop next to the lamp: camera, ledger and lamp controls. SUBJECT FILE opens
+                  on a phone from the QR code and shows the same feed and state.
+                </dd>
+              </div>
+              <div>
+                <dt>THEME</dt>
+                <dd>
+                  Paperwork of a fictional ministry. Forms, stamps, a ledger clipped to the monitor and redacted lines.
+                  Headings are printed in fake Cyrillic.
+                </dd>
+              </div>
+              <div>
+                <dt>FUNCTION 1</dt>
+                <dd>Person detection and numbering in the browser, from OBSERVE.</dd>
+              </div>
+              <div>
+                <dt>FUNCTION 2</dt>
+                <dd>Proximity alert on the lamp, the laptop and the phone at once, from APPROACH.</dd>
+              </div>
+              <div>
+                <dt>FUNCTION 3</dt>
+                <dd>A subject file issued to each phone, with a live log and tally of visits, from FILE.</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section className="article">
             <h2>
               <Faux text="SPECIFICATIONS" />
             </h2>
             <dl className="spec-list">
               <div>
                 <dt>HOUSING</dt>
-                <dd>Aluminium profile cube, perforated panels</dd>
+                <dd>Aluminium profile cube, camera at the centre of the front face</dd>
               </div>
               <div>
                 <dt>CAMERA</dt>
-                <dd>5 MP USB camera, 68° field of view</dd>
+                <dd>5 MP USB camera (OV5640)</dd>
               </div>
               <div>
                 <dt>SENSOR</dt>
@@ -669,15 +1034,11 @@ function ReportView({
               </div>
               <div>
                 <dt>CONTROL</dt>
-                <dd>Arduino UNO</dd>
+                <dd>Arduino UNO, connected to the laptop by USB</dd>
               </div>
               <div>
                 <dt>LIGHT</dt>
-                <dd>Red LED strip</dd>
-              </div>
-              <div>
-                <dt>ANALYSIS</dt>
-                <dd>Person detection in the laptop browser</dd>
+                <dd>Red LED strip, three levels</dd>
               </div>
               <div>
                 <dt>ARCHIVE</dt>
@@ -688,38 +1049,32 @@ function ReportView({
             </dl>
           </section>
 
+          {/* 중간고사 대비 개선점과 계획 대비 변경점 */}
           <section className="article">
-            <p className="article-no">ART. 3</p>
             <h2>
-              <Faux text="OPERATION" />
+              <Faux text="CHANGES" />
             </h2>
-            <ol className="operation-list">
-              <li className={live.state === 'idle' ? 'is-current' : ''}>
-                <strong>
-                  <Faux text="STANDBY" />
-                </strong>
-                <span>When no one is present, the lamp stays on, dim and red.</span>
-              </li>
-              <li className={live.state === 'observing' ? 'is-current' : ''}>
-                <strong>
-                  <Faux text="WATCHING" />
-                </strong>
-                <span>
-                  When the camera recognises a person, the lamp brightens one step and the subject is numbered and
-                  boxed in green.
-                </span>
-              </li>
-              <li className={live.state === 'near' ? 'is-current' : ''}>
-                <strong>
-                  <Faux text="PROXIMITY" />
-                </strong>
-                <span>When the sensor detects someone close, the lamp locks at full red and an alert is shown.</span>
-              </li>
-            </ol>
+            <div className="change-cols">
+              <div>
+                <h3 className="change-title">Since the midterm</h3>
+                <ol className="change-list">
+                  <li>A camera was added. The lamp now recognises people as well as motion.</li>
+                  <li>The light changed from on and off to three levels of red.</li>
+                  <li>The lamp and the laptop now talk both ways over USB.</li>
+                </ol>
+              </div>
+              <div>
+                <h3 className="change-title">Since the plan</h3>
+                <ol className="change-list">
+                  <li>The name changed from NIGHT SHIFT to LITTLE BROTHER when the concept moved to a lamp that watches.</li>
+                  <li>The phone receives two still images per second in place of live video, to stay within the free Supabase plan.</li>
+                  <li>After feedback, the screen was redesigned from a dark dashboard into ministry paperwork.</li>
+                </ol>
+              </div>
+            </div>
           </section>
 
           <section className="article">
-            <p className="article-no">ART. 4</p>
             <h2>
               <Faux text="RECORDS" />
             </h2>
@@ -730,8 +1085,50 @@ function ReportView({
             <ObservationLog log={live.log} limit={12} />
           </section>
 
+          <section className="article">
+            <h2>
+              <Faux text="BUILT WITH" />
+            </h2>
+            <dl className="spec-list">
+              <div>
+                <dt>GITHUB</dt>
+                <dd>
+                  Code and deployment with GitHub Pages.{' '}
+                  <a href={REPO_URL} target="_blank" rel="noreferrer">
+                    github.com/ymwymw27/KIMAL
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt>SUPABASE</dt>
+                <dd>Realtime broadcast from the laptop to phones</dd>
+              </div>
+              <div>
+                <dt>FIGMA MAKE</dt>
+                <dd>First draft of the screens</dd>
+              </div>
+              <div>
+                <dt>ARDUINO</dt>
+                <dd>Lamp control, linked to the browser with Web Serial</dd>
+              </div>
+              <div>
+                <dt>TENSORFLOW.JS</dt>
+                <dd>Person detection (COCO-SSD) in the laptop browser</dd>
+              </div>
+              <div>
+                <dt>SITE</dt>
+                <dd>
+                  <a href={SITE_URL} target="_blank" rel="noreferrer">
+                    ymwymw27.github.io/KIMAL
+                  </a>
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <Standards />
+
           <footer className="notice">
-            <p className="article-no">ADDENDUM</p>
             <p>This device does not store face images. Only numbers and times are kept.</p>
           </footer>
         </article>
@@ -797,6 +1194,8 @@ export default function App() {
           modelReady={controller.modelReady}
           onConnectSerial={controller.connectSerial}
           onToggleBroadcast={controller.toggleBroadcast}
+          override={controller.override}
+          onOverride={controller.setOverride}
         />
       )}
     </>

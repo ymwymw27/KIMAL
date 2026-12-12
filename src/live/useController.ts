@@ -25,6 +25,7 @@ export function useController(enabled: boolean) {
   const [serialStatus, setSerialStatus] = useState<SerialStatus>(serialSupported() ? 'disconnected' : 'unsupported')
   const [modelReady, setModelReady] = useState(false)
   const [channelReady, setChannelReady] = useState(false)
+  const [override, setOverrideState] = useState<MonitorState | null>(null)
 
   const engine = useRef({
     tracker: new Tracker(),
@@ -81,6 +82,22 @@ export function useController(enabled: boolean) {
     sender.current?.sendLive(next)
   }, [addLog])
   publishRef.current = publish
+
+  // 화면(또는 키보드)에서 상태를 직접 지정한다. null이면 센서와 카메라가 정하는 자동으로 돌아간다.
+  const setOverride = useCallback(
+    (next: MonitorState | null) => {
+      const e = engine.current
+      if (e.override === next) return
+      e.override = next
+      setOverrideState(next)
+      const label = next === null ? 'AUTO' : next === 'near' ? 'PROXIMITY' : next === 'observing' ? 'WATCHING' : 'STANDBY'
+      addLog(Date.now(), 'OPERATOR', `SET TO ${label}`)
+      publishRef.current()
+    },
+    [addLog],
+  )
+  const setOverrideRef = useRef(setOverride)
+  setOverrideRef.current = setOverride
 
   // 카메라 켜기. USB 카메라가 꽂혀 있으면 내장 카메라보다 먼저 고른다.
   const openCamera = useCallback(async (index?: number) => {
@@ -230,10 +247,7 @@ export function useController(enabled: boolean) {
     // 키보드: 1 대기, 2 관찰, 3 근접 (확인용 강제 전환), 0 자동, C 카메라 바꾸기
     function onKey(event: KeyboardEvent) {
       const map: Record<string, MonitorState | null> = { '0': null, '1': 'idle', '2': 'observing', '3': 'near' }
-      if (event.key in map) {
-        engine.current.override = map[event.key]
-        publishRef.current()
-      }
+      if (event.key in map) setOverrideRef.current(map[event.key])
       if (event.key === 'c' || event.key === 'C') nextCamera()
     }
     window.addEventListener('keydown', onKey)
@@ -258,5 +272,7 @@ export function useController(enabled: boolean) {
     channelReady,
     connectSerial,
     toggleBroadcast,
+    override,
+    setOverride,
   }
 }
