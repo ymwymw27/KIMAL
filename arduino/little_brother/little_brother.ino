@@ -41,6 +41,7 @@ bool pirRaw = false;
 unsigned long pirChangedAt = 0;
 unsigned long lastPirReport = 0;
 unsigned long lastFade = 0;
+unsigned long lastRx = 0;   // 웹에서 마지막으로 글자를 받은 시각
 String line = "";
 
 void setup() {
@@ -54,6 +55,7 @@ void setup() {
 void readWeb() {
   while (Serial.available()) {
     char c = Serial.read();
+    lastRx = millis();
     if (c == '\n') {
       line.trim();
       if (line == "L0") webLevel = 0;
@@ -96,11 +98,15 @@ void updateLight() {
     target = PULSE_LOW + (int)((LEVELS[2] - PULSE_LOW) * wave);
   }
 
-  // 약 0.3초에 걸쳐 목표 밝기로 이동
-  if (millis() - lastFade >= 10) {
+  // LED에 쓰는 동안(약 2ms) 아두이노가 웹 신호를 못 받으므로,
+  // 웹 글자가 들어오는 중이거나 방금 들어왔으면 LED 쓰기를 잠깐 미룬다
+  if (Serial.available() > 0 || millis() - lastRx < 8) return;
+
+  // 약 0.3초에 걸쳐 목표 밝기로 이동 (0.02초마다)
+  if (millis() - lastFade >= 20) {
     lastFade = millis();
-    if (current < target) current = min(current + 8, target);
-    if (current > target) current = max(current - 8, target);
+    if (current < target) current = min(current + 12, target);
+    if (current > target) current = max(current - 12, target);
     if (current == shown) return;  // 바뀐 게 없으면 LED에 다시 쓰지 않는다
     shown = current;
     for (int i = 0; i < NUM_LEDS; i++) {
