@@ -116,10 +116,10 @@ export function useController(enabled: boolean) {
       const next = await navigator.mediaDevices.getUserMedia({
         video: {
           deviceId: device ? { exact: device.deviceId } : undefined,
-          // 카메라 발열과 USB 전력을 줄이려고 낮은 해상도와 초당 15장으로 받는다 (인식은 어차피 작게 줄여서 한다)
+          // 카메라 발열과 USB 전력을 줄이려고 낮은 해상도와 초당 10장으로 받는다 (인식은 어차피 작게 줄여서 한다)
           width: { ideal: 640 },
           height: { ideal: 360 },
-          frameRate: { ideal: 15, max: 15 },
+          frameRate: { ideal: 10, max: 10 },
         },
         audio: false,
       })

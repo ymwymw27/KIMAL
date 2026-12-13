@@ -21,8 +21,13 @@ const int NUM_LEDS = 60;        // 1m 60칸 전체
 
 // 상태별 빨간 밝기 (0~255)
 // USB 전원(최대 약 500mA)으로 60칸을 켜므로 최대값을 85로 제한한다: 60칸 x 약 6.7mA = 약 400mA
-// 별도 5V 2A 어댑터로 스트립에 전원을 주면 {25, 100, 255}로 올려도 된다
-const int LEVELS[3] = {10, 35, 85};
+// 눈은 어두운 쪽 차이를 크게 느끼므로 대기는 아주 어둡게, 관찰은 그보다 확실히 밝게 둔다
+// 별도 5V 2A 어댑터로 스트립에 전원을 주면 {8, 60, 255}로 올려도 된다
+const int LEVELS[3] = {3, 22, 85};
+
+// 근접일 때는 화면의 붉은 맥박과 같은 박자(밝아지는 데 1.3초, 어두워지는 데 1.3초)로 뛴다
+const int PULSE_LOW = 40;
+const unsigned long PULSE_PERIOD = 2600;
 
 Adafruit_NeoPixel strip(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
 
@@ -83,10 +88,12 @@ void readPir() {
 
 void updateLight() {
   bool webAlive = lastWebMessage > 0 && millis() - lastWebMessage < 3000;
-  if (webAlive) {
-    target = LEVELS[webLevel];
-  } else {
-    target = pirStable ? LEVELS[2] : LEVELS[0];
+  int level = webAlive ? webLevel : (pirStable ? 2 : 0);
+  target = LEVELS[level];
+  if (level == 2) {
+    float t = (millis() % PULSE_PERIOD) / (float)PULSE_PERIOD;
+    float wave = 0.5 - 0.5 * cos(2 * PI * t);
+    target = PULSE_LOW + (int)((LEVELS[2] - PULSE_LOW) * wave);
   }
 
   // 약 0.3초에 걸쳐 목표 밝기로 이동

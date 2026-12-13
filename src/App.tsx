@@ -884,7 +884,7 @@ function ReportView({
                   <dl className="pair">
                     <div>
                       <dt>LAMP</dt>
-                      <dd>The red light goes to full strength.</dd>
+                      <dd>The red light goes to full strength and pulses in time with the screen.</dd>
                     </div>
                     <div>
                       <dt>SCREEN</dt>
@@ -936,7 +936,7 @@ function ReportView({
                 <strong>
                   <Faux text="PROXIMITY" />
                 </strong>
-                <span>The sensor detects someone close. The lamp goes to full red and every screen shows the alert.</span>
+                <span>The sensor detects someone close. The lamp pulses at full red and every screen shows the alert.</span>
               </li>
             </ol>
           </section>
