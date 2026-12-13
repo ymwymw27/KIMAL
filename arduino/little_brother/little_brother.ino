@@ -17,10 +17,12 @@
 
 const int PIR_PIN = 2;
 const int LED_PIN = 6;
-const int NUM_LEDS = 20;        // 자른 스트립의 LED 개수로 바꾼다 (20개 이하 권장)
+const int NUM_LEDS = 60;        // 1m 60칸 전체
 
-// 상태별 빨간 밝기 (0~255): 대기 10%, 관찰 40%, 근접 100%
-const int LEVELS[3] = {25, 100, 255};
+// 상태별 빨간 밝기 (0~255)
+// USB 전원(최대 약 500mA)으로 60칸을 켜므로 최대값을 85로 제한한다: 60칸 x 약 6.7mA = 약 400mA
+// 별도 5V 2A 어댑터로 스트립에 전원을 주면 {25, 100, 255}로 올려도 된다
+const int LEVELS[3] = {10, 35, 85};
 
 Adafruit_NeoPixel strip(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
 
