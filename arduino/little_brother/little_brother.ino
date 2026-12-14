@@ -19,21 +19,25 @@ const int PIR_PIN = 2;
 const int LED_PIN = 6;
 const int NUM_LEDS = 60;        // 1m 60칸 전체
 
-// 상태별 빨간 밝기 (0~255)
-// USB 전원(최대 약 500mA)으로 60칸을 켜므로 최대값을 85로 제한한다: 60칸 x 약 6.7mA = 약 400mA
-// 눈은 어두운 쪽 차이를 크게 느끼므로 대기는 아주 어둡게, 관찰은 그보다 확실히 밝게 둔다
-// 별도 5V 2A 어댑터로 스트립에 전원을 주면 {8, 60, 255}로 올려도 된다
-const int LEVELS[3] = {3, 22, 85};
-
-// 근접일 때는 화면의 붉은 맥박과 같은 박자(밝아지는 데 1.3초, 어두워지는 데 1.3초)로 뛴다
-const int PULSE_LOW = 40;
-const unsigned long PULSE_PERIOD = 2600;
+// 상태별 빨간 밝기 (0~255). USB 전원(최대 약 500mA) 안에서 차이를 크게 내려고
+// 밝기와 함께 켜지는 칸 수, 깜빡임을 다르게 한다.
+// STANDBY: 5칸마다 1칸만 어둡게 (점처럼 드문드문 켜진 대기등)
+// WATCHING: 60칸 전부 중간 밝기
+// PROXIMITY: 60칸 전부, 거의 꺼짐에서 가장 밝게까지 깊게 뛰는 맥박 (최대 60칸 x 약 7.5mA = 약 450mA)
+// 화면의 붉은 맥박과 같은 박자(1.3초에 한 번)로 뛴다
+// 별도 5V 2A 어댑터로 스트립에 전원을 주면 NEAR_LEVEL을 255까지 올려도 된다
+const int STANDBY_LEVEL = 10;
+const int STANDBY_EVERY = 5;
+const int WATCH_LEVEL = 30;
+const int NEAR_LEVEL = 95;
+const unsigned long PULSE_PERIOD = 1300;  // 1.3초에 한 번 뛴다
 
 Adafruit_NeoPixel strip(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
 
-int target = LEVELS[0];
+int target = STANDBY_LEVEL;
 int current = 0;
 int shown = -1;
+bool shownSparse = false;
 int webLevel = 0;
 unsigned long lastWebMessage = 0;
 bool pirStable = false;
@@ -91,29 +95,36 @@ void readPir() {
 void updateLight() {
   bool webAlive = lastWebMessage > 0 && millis() - lastWebMessage < 3000;
   int level = webAlive ? webLevel : (pirStable ? 2 : 0);
-  target = LEVELS[level];
+  bool sparse = (level == 0);
   if (level == 2) {
     float t = (millis() % PULSE_PERIOD) / (float)PULSE_PERIOD;
     float wave = 0.5 - 0.5 * cos(2 * PI * t);
-    target = PULSE_LOW + (int)((LEVELS[2] - PULSE_LOW) * wave);
+    target = 2 + (int)((NEAR_LEVEL - 2) * wave);
+  } else {
+    target = (level == 1) ? WATCH_LEVEL : STANDBY_LEVEL;
   }
 
   // LED에 쓰는 동안(약 2ms) 아두이노가 웹 신호를 못 받으므로,
   // 웹 글자가 들어오는 중이거나 방금 들어왔으면 LED 쓰기를 잠깐 미룬다
   if (Serial.available() > 0 || millis() - lastRx < 8) return;
+  if (millis() - lastFade < 20) return;
+  lastFade = millis();
 
-  // 약 0.3초에 걸쳐 목표 밝기로 이동 (0.02초마다)
-  if (millis() - lastFade >= 20) {
-    lastFade = millis();
+  if (level == 2) {
+    current = target;  // 맥박은 파형을 그대로 따라간다
+  } else {
+    // 약 0.3초에 걸쳐 목표 밝기로 이동
     if (current < target) current = min(current + 12, target);
     if (current > target) current = max(current - 12, target);
-    if (current == shown) return;  // 바뀐 게 없으면 LED에 다시 쓰지 않는다
-    shown = current;
-    for (int i = 0; i < NUM_LEDS; i++) {
-      strip.setPixelColor(i, strip.Color(current, 0, 0));
-    }
-    strip.show();
   }
+  if (current == shown && sparse == shownSparse) return;  // 바뀐 게 없으면 LED에 다시 쓰지 않는다
+  shown = current;
+  shownSparse = sparse;
+  for (int i = 0; i < NUM_LEDS; i++) {
+    bool lit = !sparse || i % STANDBY_EVERY == 0;
+    strip.setPixelColor(i, lit ? strip.Color(current, 0, 0) : 0);
+  }
+  strip.show();
 }
 
 void loop() {

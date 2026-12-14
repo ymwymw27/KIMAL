@@ -283,10 +283,20 @@ function QrSlip() {
   )
 }
 
-function SubjectBox({ subject, now, locked }: { subject: Subject; now: number; locked: boolean }) {
+function SubjectBox({
+  subject,
+  now,
+  locked,
+  below,
+}: {
+  subject: Subject
+  now: number
+  locked: boolean
+  below: boolean
+}) {
   return (
     <div
-      className={`subject-box${locked ? ' is-locked' : ''}`}
+      className={`subject-box${locked ? ' is-locked' : ''}${below ? ' label-below' : ''}`}
       style={{
         left: `${subject.x * 100}%`,
         top: `${subject.y * 100}%`,
@@ -295,7 +305,8 @@ function SubjectBox({ subject, now, locked }: { subject: Subject; now: number; l
       }}
     >
       <span className="subject-label">
-        {subjectName(subject.id)}&nbsp;&nbsp;{locked ? 'CLOSE' : duration((now - subject.since) / 1000)}
+        {subjectName(subject.id)}
+        <span className="subject-time">&nbsp;&nbsp;{locked ? 'CLOSE' : duration((now - subject.since) / 1000)}</span>
       </span>
     </div>
   )
@@ -325,6 +336,13 @@ function CameraStage({
       ? [...live.subjects].sort((a, b) => b.w * b.h - a.w * a.h)[0].id
       : null
   const clock = Math.max(now, live.sentAt)
+  // 이웃한 사람끼리 이름표가 겹치지 않게, 왼쪽부터 번갈아 박스 위와 아래에 단다
+  const labelBelow = new Set(
+    [...live.subjects]
+      .sort((a, b) => a.x - b.x)
+      .filter((_, i) => i % 2 === 1)
+      .map((s) => s.id),
+  )
 
   return (
     <div className={`camera-stage state-${live.state}`}>
@@ -332,7 +350,9 @@ function CameraStage({
       {!stream && image && <img className="camera-feed" src={image} alt="Camera feed" />}
       <div className="scanlines" aria-hidden="true" />
       {live.broadcasting &&
-        live.subjects.map((s) => <SubjectBox key={s.id} subject={s} now={clock} locked={s.id === lockedId} />)}
+        live.subjects.map((s) => (
+          <SubjectBox key={s.id} subject={s} now={clock} locked={s.id === lockedId} below={labelBelow.has(s.id)} />
+        ))}
       <div className="osd osd-tl">
         <span>CAM 01</span>
         <span>ZONE A</span>
@@ -584,7 +604,7 @@ function Standards() {
         {colorTokens.map((t) => (
           <li key={t.name}>
             <span className="swatch" style={{ background: `var(${t.name})` }} />
-            <code>{t.name}</code>
+            <code>{t.name.slice(2)}</code>
             <span className="swatch-hex">{t.hex}</span>
             <span className="swatch-role">{t.role}</span>
           </li>
@@ -597,7 +617,7 @@ function Standards() {
         {typeTokens.map((t) => (
           <li key={t.name}>
             <div className="type-meta">
-              <code>{t.name}</code>
+              <code>{t.name.slice(2)}</code>
               <span>{t.font}</span>
               <span className="swatch-role">{t.use}</span>
             </div>
@@ -609,7 +629,7 @@ function Standards() {
         {sizeTokens.map(([n, v]) => (
           <div key={n}>
             <dt>
-              <code>{n}</code>
+              <code>{n.slice(2)}</code>
             </dt>
             <dd>{v}px</dd>
           </div>
@@ -621,7 +641,7 @@ function Standards() {
       <ul className="space-list">
         {spaceTokens.map(([n, v]) => (
           <li key={n}>
-            <code>{n}</code>
+            <code>{n.slice(2)}</code>
             <span className="space-bar" style={{ width: v }} />
             <span>{v}px</span>
           </li>
@@ -907,7 +927,7 @@ function ReportView({
                   <dl className="pair">
                     <div>
                       <dt>LAMP</dt>
-                      <dd>Black panels and a name plate, like official equipment.</dd>
+                      <dd>Black panels and a black base, like official equipment.</dd>
                     </div>
                     <div>
                       <dt>SCREEN</dt>
@@ -981,7 +1001,7 @@ function ReportView({
               </div>
               <div>
                 <dt>NAMES</dt>
-                <dd>LITTLE BROTHER, STANDBY, WATCHING and PROXIMITY are written the same way on the lamp's name plate and on every screen.</dd>
+                <dd>The lamp's three light levels and the screen's three states share one set of names: STANDBY, WATCHING and PROXIMITY.</dd>
               </div>
             </dl>
           </section>

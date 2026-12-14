@@ -171,6 +171,11 @@ ul {
   white-space: nowrap;
 }
 
+.label-below .subject-label {
+  top: 100%;
+  bottom: auto;
+}
+
 .is-locked .subject-label {
   left: -4px;
   background: var(--red);
@@ -297,7 +302,7 @@ ul {
   .near-stamp.is-page { animation: none; }
 }
 
-/* 근접: 가장자리의 붉은 기운이 맥박처럼 밝아졌다 어두워지고, 화면 전체에 잡음이 낀다 */
+/* 근접: 가장자리의 붉은 기운이 조명과 같은 박자(1.3초에 한 번)로 밝아졌다 어두워지고, 화면 전체에 잡음이 낀다 */
 .near-fx {
   position: fixed;
   inset: 0;
@@ -311,7 +316,7 @@ ul {
   position: absolute;
   inset: 0;
   background: radial-gradient(ellipse at center, rgba(200, 33, 26, 0) 35%, rgba(200, 33, 26, 0.32) 70%, rgba(200, 33, 26, 0.7) 100%);
-  animation: near-pulse 1.3s ease-in-out infinite alternate;
+  animation: near-pulse 0.65s ease-in-out infinite alternate;
 }
 
 .near-fx::after {
@@ -1307,6 +1312,17 @@ ul {
 
   .approval th {
     font-size: var(--fs-1);
+  }
+
+  /* 폰의 작은 카메라 화면에서는 이름표에 번호만 남긴다 */
+  .dossier .subject-time {
+    display: none;
+  }
+
+  .dossier .subject-label {
+    padding: 1px var(--s-1);
+    font-size: var(--fs-1);
+    line-height: 14px;
   }
 
   .file-photo {
