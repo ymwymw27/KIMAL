@@ -113,13 +113,17 @@ function Redact({ children }: { children: ReactNode }) {
   )
 }
 
-// 이 조명의 정면: 정사각형 상자 한가운데 렌즈 하나. 기관의 상징으로 도장, 책등, 경고에 쓴다.
+// 이 조명의 정면: 구멍이 촘촘한 정사각형 판, 그중 한 구멍 뒤에 카메라가 숨어 있다. 기관의 상징으로 도장, 책등, 경고에 쓴다.
 function Mark({ size = 24, className }: { size?: number; className?: string }) {
   return (
     <svg className={className ? `mark ${className}` : 'mark'} viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
       <rect x="1.5" y="1.5" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2.6" />
-      <circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <circle cx="12" cy="12" r="3.4" fill="currentColor" />
+      {[6.5, 12, 17.5].map((y) =>
+        [6.5, 12, 17.5].map((x) =>
+          x === 12 && y === 12 ? null : <circle key={`${x}-${y}`} cx={x} cy={y} r="1.4" fill="currentColor" />,
+        ),
+      )}
+      <circle cx="12" cy="12" r="3.6" fill="currentColor" />
     </svg>
   )
 }
@@ -625,7 +629,7 @@ function Standards() {
       </ul>
       <p className="std-note">
         Radius is 0 everywhere: paper, frames and boxes have square corners. The only round shapes are seals and the
-        lens.
+        holes of the mark.
       </p>
 
       <h3 className="std-title">Components</h3>
@@ -638,7 +642,7 @@ function Standards() {
             <h4>
               <Faux text="SEAL" />
             </h4>
-            <p>The front of the lamp. Used on the spine, approval seals and the proximity alert.</p>
+            <p>The perforated front of the lamp, one hole watching. Used on the spine, approval seals and the proximity alert.</p>
           </div>
         </li>
         <li>
@@ -861,11 +865,11 @@ function ReportView({
                   <h3>
                     <Faux text="OBSERVE" />
                   </h3>
-                  <p>The camera at the centre of the lamp finds each person in the room.</p>
+                  <p>A camera hidden behind one of the holes finds each person in the room.</p>
                   <dl className="pair">
                     <div>
                       <dt>LAMP</dt>
-                      <dd>Camera lens in the middle of the front face. The light rises to the middle level.</dd>
+                      <dd>The camera stays out of sight behind the perforated front. The light rises to the middle level.</dd>
                     </div>
                     <div>
                       <dt>SCREEN</dt>
@@ -903,7 +907,7 @@ function ReportView({
                   <dl className="pair">
                     <div>
                       <dt>LAMP</dt>
-                      <dd>A black box with a name plate, like official equipment.</dd>
+                      <dd>Black panels and a name plate, like official equipment.</dd>
                     </div>
                     <div>
                       <dt>SCREEN</dt>
@@ -950,8 +954,9 @@ function ReportView({
               <div>
                 <dt>COLOUR</dt>
                 <dd>
-                  The black housing and the red light become the two colours of the screen. Red appears only where the
-                  lamp itself would glow: the spine, alerts and the current state.
+                  The black panels and base and the red light become the two colours of the screen, and the silver frame
+                  becomes its white rules. Red appears only where the lamp itself would glow: the spine, alerts and the
+                  current state.
                 </dd>
               </div>
               <div>
@@ -967,8 +972,9 @@ function ReportView({
                   <span className="form-motif">
                     <Mark size={40} />
                     <span>
-                      The front of the lamp is a square with one lens in the middle. The same shape is the ministry's
-                      seal on stamps, the spine and the alert.
+                      The front of the lamp is a square full of holes, and one of them hides the camera. You cannot
+                      tell which. That square, with one hole that watches, is the ministry's seal on stamps, the spine
+                      and the alert.
                     </span>
                   </span>
                 </dd>
@@ -1022,7 +1028,7 @@ function ReportView({
             <dl className="spec-list">
               <div>
                 <dt>HOUSING</dt>
-                <dd>Aluminium profile cube, camera at the centre of the front face</dd>
+                <dd>Aluminium profile cube with black perforated panels, camera hidden behind the front</dd>
               </div>
               <div>
                 <dt>CAMERA</dt>
