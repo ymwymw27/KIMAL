@@ -462,6 +462,7 @@ function MonitorScreen({
   if (!live.broadcasting) message = { title: 'BROADCAST STOPPED', body: 'The broadcast was stopped by the operator.' }
   else if (cameraStatus === 'requesting') message = { title: 'CAMERA ACCESS', body: 'Checking camera permission.' }
   else if (cameraStatus === 'unavailable') message = { title: 'NO CAMERA', body: 'Allow camera access to continue.' }
+  else if (live.resting) message = { title: 'CAMERA RESTING', body: 'No one in the room. The camera checks again every 20 seconds and wakes when someone comes close.' }
 
   return (
     <main className={`terminal state-${live.state}`}>
@@ -785,7 +786,7 @@ function ReportView({
           </div>
 
           <div className="file-photo">
-            <CameraStage stream={isController ? stream : null} image={isController ? null : image} live={live}>
+            <CameraStage stream={isController ? stream : null} image={isController || live.resting ? null : image} live={live}>
               {waiting && (
                 <CameraMessage
                   title="CONTROL ROOM CLOSED"
@@ -797,6 +798,9 @@ function ReportView({
                 />
               )}
               {stopped && <CameraMessage title="BROADCAST STOPPED" body="The broadcast was stopped by the operator." />}
+              {!waiting && !stopped && live.resting && (
+                <CameraMessage title="CAMERA RESTING" body="No one in the room. The camera checks again every 20 seconds and wakes when someone comes close." />
+              )}
             </CameraStage>
             <p className={`stamp is-${live.state}`}>
               <Faux text={current.label} />

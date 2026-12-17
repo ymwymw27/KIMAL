@@ -10,6 +10,14 @@ import { clockTime, emptyLive, subjectName, type LiveData, type LogRecord, type 
 // Supabase로 폰에 상태와 사진을 보낸다.
 
 export type CameraStatus = 'requesting' | 'ready' | 'unavailable'
+
+// 전시 대기 모드 (카메라 발열 줄이기)
+// 사람도 없고 PIR도 조용한 채로 REST_AFTER_MS가 지나면 카메라를 끈다.
+// 꺼져 있는 동안 PIR이 사람을 잡으면 바로 켜고, PIR이 안 잡더라도 PEEK_EVERY_MS마다
+// PEEK_MS 동안 잠깐 켜서 사람이 있는지 확인한다. 키보드 R로 대기 모드를 끄고 켤 수 있다.
+const REST_AFTER_MS = 60_000
+const PEEK_EVERY_MS = 20_000
+const PEEK_MS = 5_000
 export type SerialStatus = 'unsupported' | 'disconnected' | 'connecting' | 'connected'
 
 type Detector = {
@@ -38,11 +46,19 @@ export function useController(enabled: boolean) {
     broadcasting: true,
     lastState: 'idle' as MonitorState,
     deviceIndex: -1,
+    deviceId: '' as string,
+    restMode: true,
+    resting: false,
+    waking: false,
+    restedAt: 0,
+    peeking: false,
+    lastSeen: Date.now(),
   })
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const arduino = useRef(new ArduinoLink())
   const sender = useRef<ReturnType<typeof openSender>>(null)
   const publishRef = useRef<() => void>(() => {})
+  const wakeRef = useRef<() => void>(() => {})
 
   // 기록 한 줄 추가
   const addLog = useCallback((at: number, subject: string, event: string) => {
@@ -76,6 +92,7 @@ export function useController(enabled: boolean) {
       log: e.log,
       stats: { current: subjects.length, todayTotal: e.tracker.total, avgSeconds: avg, nearCount: e.nearCount },
       broadcasting: e.broadcasting,
+      resting: e.resting,
       sentAt: now,
     }
     setLive(next)
@@ -99,6 +116,34 @@ export function useController(enabled: boolean) {
   const setOverrideRef = useRef(setOverride)
   setOverrideRef.current = setOverride
 
+  // 고른 카메라로 영상을 받기 시작한다.
+  const startStream = useCallback(async (deviceId: string) => {
+    const next = await navigator.mediaDevices.getUserMedia({
+      video: {
+        deviceId: deviceId ? { exact: deviceId } : undefined,
+        // 카메라 발열과 USB 전력을 줄이려고 낮은 해상도와 초당 10장으로 받는다 (인식은 어차피 작게 줄여서 한다)
+        width: { ideal: 640 },
+        height: { ideal: 360 },
+        frameRate: { ideal: 10, max: 10 },
+      },
+      audio: false,
+    })
+
+    setStream((old) => {
+      old?.getTracks().forEach((t) => t.stop())
+      return next
+    })
+
+    if (!videoRef.current) {
+      const v = document.createElement('video')
+      v.muted = true
+      v.playsInline = true
+      videoRef.current = v
+    }
+    videoRef.current.srcObject = next
+    await videoRef.current.play()
+  }, [])
+
   // 카메라 켜기. USB 카메라가 꽂혀 있으면 내장 카메라보다 먼저 고른다.
   const openCamera = useCallback(async (index?: number) => {
     setCameraStatus('requesting')
@@ -111,37 +156,50 @@ export function useController(enabled: boolean) {
       let pick = index ?? devices.findIndex((d) => !BUILT_IN.test(d.label))
       if (pick < 0) pick = 0
       engine.current.deviceIndex = pick
-      const device = devices[pick]
-
-      const next = await navigator.mediaDevices.getUserMedia({
-        video: {
-          deviceId: device ? { exact: device.deviceId } : undefined,
-          // 카메라 발열과 USB 전력을 줄이려고 낮은 해상도와 초당 10장으로 받는다 (인식은 어차피 작게 줄여서 한다)
-          width: { ideal: 640 },
-          height: { ideal: 360 },
-          frameRate: { ideal: 10, max: 10 },
-        },
-        audio: false,
-      })
-
-      setStream((old) => {
-        old?.getTracks().forEach((t) => t.stop())
-        return next
-      })
-
-      if (!videoRef.current) {
-        const v = document.createElement('video')
-        v.muted = true
-        v.playsInline = true
-        videoRef.current = v
-      }
-      videoRef.current.srcObject = next
-      await videoRef.current.play()
+      engine.current.deviceId = devices[pick]?.deviceId ?? ''
+      await startStream(engine.current.deviceId)
       setCameraStatus('ready')
     } catch {
       setCameraStatus('unavailable')
     }
-  }, [])
+  }, [startStream])
+
+  // 대기 모드: 카메라를 끈다
+  const restCamera = useCallback(() => {
+    const e = engine.current
+    if (e.resting) return
+    e.resting = true
+    e.restedAt = Date.now()
+    if (videoRef.current) videoRef.current.srcObject = null
+    setStream((old) => {
+      old?.getTracks().forEach((t) => t.stop())
+      return null
+    })
+    // 잠깐 확인하고 다시 꺼질 때는 기록하지 않는다
+    if (!e.peeking) addLog(e.restedAt, 'SYSTEM', 'CAMERA RESTING')
+    e.peeking = false
+    publishRef.current()
+  }, [addLog])
+
+  // 대기 모드에서 카메라를 다시 켠다
+  const wakeCamera = useCallback(async () => {
+    const e = engine.current
+    if (!e.resting || e.waking) return
+    e.waking = true
+    try {
+      await startStream(e.deviceId)
+      e.resting = false
+    } catch {
+      // 장치를 다시 못 찾으면 처음부터 다시 연다
+      e.resting = false
+      await openCamera()
+    } finally {
+      e.waking = false
+      publishRef.current()
+    }
+  }, [startStream, openCamera])
+
+  wakeRef.current = () => void wakeCamera()
 
   // 키보드 C: 다음 카메라로 바꾸기
   const nextCamera = useCallback(async () => {
@@ -158,6 +216,11 @@ export function useController(enabled: boolean) {
       const link = arduino.current
       link.onPir = (value) => {
         engine.current.pir = value
+        if (value) {
+          engine.current.lastSeen = Date.now()
+          engine.current.peeking = false
+          wakeRef.current()
+        }
         publishRef.current()
       }
       link.onClose = () => {
@@ -202,7 +265,7 @@ export function useController(enabled: boolean) {
     let busy = false
     const detectTimer = window.setInterval(async () => {
       const v = videoRef.current
-      if (busy || !detector || !v || v.readyState < 2 || !v.videoWidth) return
+      if (busy || !detector || engine.current.resting || !v || v.readyState < 2 || !v.videoWidth) return
       busy = true
       try {
         const found = await detector.detect(v)
@@ -212,6 +275,10 @@ export function useController(enabled: boolean) {
           .filter((d) => d.class === 'person' && d.score >= DETECT_MIN_SCORE)
           .map((d) => ({ x: d.bbox[0] / W, y: d.bbox[1] / H, w: d.bbox[2] / W, h: d.bbox[3] / H }))
         const now = Date.now()
+        if (boxes.length > 0) {
+          engine.current.lastSeen = now
+          engine.current.peeking = false
+        }
         for (const ev of engine.current.tracker.update(boxes, now)) {
           if (ev.type === 'enter') addLog(ev.at, subjectName(ev.id), 'OBSERVATION STARTED')
           else {
@@ -229,7 +296,7 @@ export function useController(enabled: boolean) {
     const canvas = document.createElement('canvas')
     const frameTimer = window.setInterval(() => {
       const v = videoRef.current
-      if (!sender.current || !engine.current.broadcasting || !v || !v.videoWidth) return
+      if (!sender.current || !engine.current.broadcasting || engine.current.resting || !v || !v.videoWidth) return
       canvas.width = FRAME_WIDTH
       canvas.height = Math.round((FRAME_WIDTH * v.videoHeight) / v.videoWidth)
       const ctx = canvas.getContext('2d')
@@ -241,8 +308,22 @@ export function useController(enabled: boolean) {
 
     // 1초마다: 아두이노에 현재 밝기를 다시 알리고(연결 확인용), 폰에도 상태를 다시 보낸다.
     const heartbeat = window.setInterval(() => {
-      const s = engine.current.lastState
+      const e = engine.current
+      const s = e.lastState
       arduino.current.sendLevel(s === 'near' ? 2 : s === 'observing' ? 1 : 0)
+
+      // 대기 모드 판단
+      const now = Date.now()
+      if (!e.restMode || e.override !== null) {
+        if (e.resting) wakeRef.current()
+      } else if (!e.resting && !e.waking && detector && !e.pir && now - e.lastSeen > REST_AFTER_MS) {
+        restCamera()
+      } else if (e.resting && !e.waking && now - e.restedAt > PEEK_EVERY_MS) {
+        // 잠깐 켜서 확인. PEEK_MS 안에 사람이 안 보이면 다시 꺼진다.
+        e.lastSeen = now - REST_AFTER_MS + PEEK_MS
+        e.peeking = true
+        wakeRef.current()
+      }
       publishRef.current()
     }, 1000)
 
@@ -251,6 +332,14 @@ export function useController(enabled: boolean) {
       const map: Record<string, MonitorState | null> = { '0': null, '1': 'idle', '2': 'observing', '3': 'near' }
       if (event.key in map) setOverrideRef.current(map[event.key])
       if (event.key === 'c' || event.key === 'C') nextCamera()
+      if (event.key === 'r' || event.key === 'R') {
+        const e = engine.current
+        e.restMode = !e.restMode
+        e.lastSeen = Date.now()
+        addLog(e.lastSeen, 'OPERATOR', e.restMode ? 'REST MODE ON' : 'REST MODE OFF')
+        if (!e.restMode) wakeRef.current()
+        publishRef.current()
+      }
     }
     window.addEventListener('keydown', onKey)
 
@@ -263,7 +352,7 @@ export function useController(enabled: boolean) {
       sender.current?.close()
       sender.current = null
     }
-  }, [enabled, openCamera, nextCamera, addLog])
+  }, [enabled, openCamera, nextCamera, addLog, restCamera])
 
   return {
     live,

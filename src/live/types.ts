@@ -29,6 +29,8 @@ export type LiveData = {
     nearCount: number
   }
   broadcasting: boolean
+  // 전시 대기 모드: 사람이 한동안 없어서 카메라를 꺼 둔 상태
+  resting?: boolean
   sentAt: number
 }
 
